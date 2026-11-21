@@ -11,3 +11,7 @@ pubspec.lock
 
 dev
 doc
+docs/book/
+docs/node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
