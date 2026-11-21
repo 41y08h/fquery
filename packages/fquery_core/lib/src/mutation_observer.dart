@@ -67,7 +67,7 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
   Future<void> mutate(TVariables variables) async {
     if (mutation.isPending) return;
 
-    this.vars = variables;
+    vars = variables;
     onMutationUpdated();
 
     dispatch(MutationDispatchAction.mutate, null);
@@ -106,7 +106,7 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
   Future<TData?> mutateAsync(TVariables variables) async {
     if (mutation.isPending) return null;
 
-    this.vars = variables;
+    vars = variables;
     onMutationUpdated();
 
     dispatch(MutationDispatchAction.mutate, null);

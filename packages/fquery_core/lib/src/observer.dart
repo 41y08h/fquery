@@ -4,7 +4,6 @@ import 'package:clock/clock.dart';
 import 'package:fquery_core/src/query_cache.dart';
 import 'package:fquery_core/src/query.dart';
 import 'package:fquery_core/src/retry_resolver.dart';
-import 'package:collection/collection.dart';
 
 /// A mixin that provides observer pattern functionality.
 ///

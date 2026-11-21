@@ -133,9 +133,15 @@ class QueryCache with Observable<QueryKey> {
     _queriesCacheMap.remove(query.key);
   }
 
-  /// Returns a query identified by the query key.
-  /// If it doesn't exist already,
-  /// creates a new one and adds it to the cache.
+  /// Returns the query identified by [queryKey].
+  ///
+  /// If the query does not already exist in the cache, it creates a new [Query]
+  /// in the initial loading state and adds it to the cache.
+  ///
+  /// If [observer] is provided, it is registered as an active subscriber of this
+  /// query, the query's effective cache duration is updated to the maximum of the
+  /// existing duration and [observer]'s `cacheDuration`, and any pending garbage
+  /// collection timer is cancelled.
   Query<TData, TError> build<TData, TError extends Exception>({
     required QueryKey<TData, TError> queryKey,
     Observer? observer,
@@ -145,10 +151,6 @@ class QueryCache with Observable<QueryKey> {
       final cacheMap = _queriesCacheMap[queryKey];
       if (cacheMap == null) throw QueryNotFoundException(queryKey);
 
-      // if (cacheMap.query.data.runtimeType != TData) {
-      //   print(cacheMap);
-      //   throw Exception('hell, ${cacheMap.query.data.runtimeType}');
-      // }
       query = cacheMap.query as Query<TData, TError>;
 
       _queriesCacheMap[queryKey] = cacheMap.copyWith(
@@ -250,21 +252,18 @@ class QueryCache with Observable<QueryKey> {
   }
 
   /// Sets cached query data identified by the given query key.
-  /// If the query data doesn't exist already in the cache (that's why `previous` is nullable),
-  /// it'll be created.
-  /// The type of returned data from the updater function
-  /// must match the type of data stored in the cache,
-  /// otherwise an error will be thrown.
+  ///
+  /// If the query data doesn't exist already in the cache (which is why `previous` is nullable),
+  /// it will be created. The type of returned data from the updater function
+  /// must match the type of data stored in the cache.
   ///
   /// Example:
   /// ```dart
-  /// queryClient.setQueryData<List<Post>>(['posts'], (previous) {
+  /// cache.setQueryData<List<Post>, Exception>(['posts'], (previous) {
   ///   return previous?.map((post) {
-  ///     return post.copyWith(
-  ///       title: "lorem ipsum"
-  ///     );
-  ///   }).toList() ?? <Post>[]
-  /// })
+  ///     return post.copyWith(title: "Updated Title");
+  ///   }).toList() ?? <Post>[];
+  /// });
   /// ```
   void setQueryData<TData, TError extends Exception>(
     RawQueryKey queryKey,
@@ -285,27 +284,23 @@ class QueryCache with Observable<QueryKey> {
     }
   }
 
-  /// Marks the query as stale.
-  /// If the query is being used in a widget, it will be refetched,
-  /// otherwise it will be refetched when it is used by a widget at a later point in time.
-  /// Supports partial matching, take a look at the exact option.
+  /// Marks matching queries as invalidated/stale.
+  ///
+  /// If an invalidated query has active observers, those observers will immediately
+  /// refetch the latest data. If a query has no active observers, it will refetch
+  /// upon the next observer mount.
+  ///
+  /// By default, queries are matched by prefix:
+  /// - `['posts']` matches `['posts']`, `['posts', 1]`, and `['posts', {'id': 1}]`.
+  /// - Passing `exact: true` matches only keys that are deeply equal to [key].
   ///
   /// Example:
   /// ```dart
-  /// final queryClient = useQueryClient();
+  /// // Invalidate every query with a key starting with 'posts'
+  /// cache.invalidateQueries(['posts']);
   ///
-  /// // Invalidate every query with a key that starts with `post`
-  /// queryClient.invalidateQueries(['posts']);
-  ///
-  /// // Both queries will be invalidated
-  /// final posts = useQuery(['posts'], getPosts);
-  /// final post = useQuery(['posts', 1], getPosts);
-  ///
-  /// // Use `exact: true` to exactly match the query
-  /// queryClient.invalidateQueries(['posts'], exact: true);
-  ///
-  /// // Only this will invalidate
-  /// final posts = useQuery(['posts'], getPosts);
+  /// // Invalidate only the exact key ['posts']
+  /// cache.invalidateQueries(['posts'], exact: true);
   /// ```
   void invalidateQueries<TData, TError extends Exception>(
     RawQueryKey key, {
@@ -337,7 +332,30 @@ class QueryCache with Observable<QueryKey> {
     }
   }
 
-  /// Removes queries from the cache.
+  /// Removes or resets matching queries in the cache.
+  ///
+  /// Behavior:
+  /// - **Active queries** (queries currently subscribed to by one or more active observers):
+  ///   The query is rebuilt into its initial loading state (`data: null`, `error: null`,
+  ///   `status: QueryStatus.loading`) and refetched immediately. This acts as a hard reset,
+  ///   notifying all observers.
+  /// - **Inactive queries** (queries with zero active observers):
+  ///   The query is completely removed from the cache, and any pending garbage collection
+  ///   timer is cancelled.
+  ///
+  /// Parameters:
+  /// - [key]: The raw query key to match against.
+  /// - [exact]: When `true`, matches only keys deeply equal to [key]. When `false` (default),
+  ///   matches all keys that have [key] as a prefix.
+  ///
+  /// Example:
+  /// ```dart
+  /// // Remove or hard-reset all queries prefixed with 'posts'
+  /// cache.removeQueries(['posts']);
+  ///
+  /// // Remove only the exact key ['posts', 42]
+  /// cache.removeQueries(['posts', 42], exact: true);
+  /// ```
   void removeQueries<TData, TError extends Exception>(
     RawQueryKey key, {
     bool exact = false,

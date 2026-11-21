@@ -1,6 +1,6 @@
 import 'dart:async';
 
-/// Manages retry logic for async operations with exponential backoff.
+/// Manages retry logic for async operations with configurable retry delay.
 ///
 /// This class handles executing a function with automatic retries on failure.
 /// It supports:
