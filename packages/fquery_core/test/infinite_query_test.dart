@@ -136,5 +136,155 @@ void main() {
         });
       });
     });
+
+    test('maxPages trims oldest page on forward fetch', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final o1 = InfiniteQueryObserver<int, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['max_forward']),
+          maxPages: 2,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPage + 1,
+          queryFn: (int page) => page,
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([1]));
+
+        o1.fetchNextPage();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([1, 2]));
+
+        // Fetching 3rd page trims first page (keeps max 2 pages)
+        o1.fetchNextPage();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([2, 3]));
+        expect(o1.query.data!.pageParams, equals([2, 3]));
+      });
+    });
+
+    test('maxPages trims newest page on backward fetch', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final o1 = InfiniteQueryObserver<int, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['max_backward']),
+          maxPages: 2,
+          initialPageParam: 5,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPage + 1,
+          getPreviousPageParam:
+              (firstPage, pages, firstPageParam, pageParams) => firstPage - 1,
+          queryFn: (int page) => page,
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+
+        o1.fetchNextPage();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([5, 6]));
+
+        // Backward fetch prepends 4 and trims 6
+        o1.fetchPreviousPage();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([4, 5]));
+        expect(o1.query.data!.pageParams, equals([4, 5]));
+      });
+    });
+
+    test('getNextPageParam returning null prevents fetchNextPage', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final o1 = InfiniteQueryObserver<int, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['null_next']),
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              null, // no next page
+          queryFn: (int page) => page,
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([1]));
+
+        o1.fetchNextPage();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([1]));
+      });
+    });
+
+    test('refetch recovers from initial load error using initialPageParam', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        var shouldFail = true;
+
+        final o1 = InfiniteQueryObserver<int, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['initial_error_recovery']),
+          retryCount: 0,
+          initialPageParam: 10,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPage + 1,
+          queryFn: (int page) {
+            if (shouldFail) throw Exception('initial fetch failed');
+            return page;
+          },
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+
+        expect(o1.query.isError, isTrue);
+        expect(o1.query.data, isNull);
+
+        // Allow query to succeed on refetch
+        shouldFail = false;
+        o1.refetch();
+        async.flushMicrotasks();
+
+        expect(o1.query.isSuccess, isTrue);
+        expect(o1.query.data!.pages, equals([10]));
+        expect(o1.query.data!.pageParams, equals([10]));
+      });
+    });
+
+    test('error during subsequent page fetch preserves previously loaded pages', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final o1 = InfiniteQueryObserver<int, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['mid_error']),
+          retryCount: 0,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPage + 1,
+          queryFn: (int page) {
+            if (page == 2) throw Exception('page 2 failed');
+            return page;
+          },
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+        expect(o1.query.data!.pages, equals([1]));
+
+        // Fetching page 2 fails
+        o1.fetchNextPage();
+        async.flushMicrotasks();
+
+        expect(o1.query.isError, isTrue);
+        // Previous page 1 data is preserved
+        expect(o1.query.data!.pages, equals([1]));
+      });
+    });
   });
 }

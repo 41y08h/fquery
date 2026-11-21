@@ -35,6 +35,15 @@ void main() {
   });
 
   group('QueryCache API', () {
+    test('get() throws QueryNotFoundException for non-existent query', () {
+      final cache = QueryCache();
+
+      expect(
+        () => cache.get<String, Exception>(QueryKey(['non_existent'])),
+        throwsA(isA<QueryNotFoundException>()),
+      );
+    });
+
     test('setQueryData creates a new cache entry', () {
       final cache = QueryCache();
 
@@ -87,6 +96,31 @@ void main() {
       expect(cache.getQueryData<String, Exception>(['posts']), isNull);
       expect(
           cache.getQueryData<String, Exception>(['posts', 1]), equals('p1'));
+    });
+
+    test('removeQueries cancels active GC timers', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final obs = QueryObserver(
+          cache: cache,
+          queryKey: QueryKey(['gc_remove']),
+          queryFn: () => 'data',
+          cacheDuration: const Duration(milliseconds: 100),
+        );
+
+        cache.dismantle(obs);
+        // Query is in GC countdown
+        expect(cache.queries, isNotEmpty);
+
+        // Explicit removal cancels timer and removes immediately
+        cache.removeQueries(['gc_remove'], exact: true);
+        expect(cache.queries, isEmpty);
+
+        // Advancing time should not throw or cause issues
+        async.elapse(const Duration(milliseconds: 150));
+        expect(cache.queries, isEmpty);
+      });
     });
 
     test('invalidateQueries with prefix match marks matching queries', () {

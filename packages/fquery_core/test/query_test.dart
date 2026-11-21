@@ -334,5 +334,85 @@ void main() {
         });
       });
     });
+
+    test('in-flight fetch deduplication prevents duplicate calls', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        var callCount = 0;
+
+        final o1 = QueryObserver(
+          cache: cache,
+          queryKey: QueryKey(['dedup']),
+          queryFn: () async {
+            callCount++;
+            await Future.delayed(const Duration(milliseconds: 100));
+            return 'done';
+          },
+        );
+
+        o1.initialize();
+        expect(o1.query.isFetching, isTrue);
+        expect(callCount, equals(1));
+
+        // Call fetch again while first is still in flight
+        o1.fetch();
+        expect(callCount, equals(1));
+
+        async.elapse(const Duration(milliseconds: 100));
+        expect(o1.query.isFetching, isFalse);
+        expect(o1.query.data, equals('done'));
+      });
+    });
+
+    test('multiple observers on the same queryKey share cache state', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final o1 = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['shared']),
+          queryFn: () => 'shared_value',
+        );
+
+        o1.initialize();
+        async.flushMicrotasks();
+
+        expect(o1.query.data, equals('shared_value'));
+
+        // Second observer created for the same key sees existing data immediately
+        final o2 = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['shared']),
+          queryFn: () => 'different_value',
+        );
+
+        expect(o2.query.data, equals('shared_value'));
+        expect(o2.query.isSuccess, isTrue);
+      });
+    });
+
+    test('isReadOnly observer does not subscribe to cache notifications', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final oReadOnly = QueryObserver<String, Exception>(
+          isReadOnly: true,
+          cache: cache,
+          queryKey: QueryKey(['readonly']),
+          queryFn: () => 'data',
+        );
+
+        var notified = false;
+        oReadOnly.subscribe(1, () => notified = true);
+
+        // Manually update cache via setQueryData
+        cache.setQueryData<String, Exception>(['readonly'], (_) => 'new_data');
+
+        // Read-only observer does not receive cache notifications
+        expect(notified, isFalse);
+        // But query property reflects the updated data from cache
+        expect(oReadOnly.query.data, equals('new_data'));
+      });
+    });
   });
 }
