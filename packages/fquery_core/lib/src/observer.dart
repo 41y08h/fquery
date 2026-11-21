@@ -199,9 +199,9 @@ abstract class Observer<TData, TError extends Exception,
   /// Schedules the next automatic refetch based on [refetchInterval].
   ///
   /// Cancels any existing scheduled refetch and schedules a new one.
-  /// Does nothing if [refetchInterval] is null.
+  /// Does nothing if [refetchInterval] is null or the observer is disposed.
   void _scheduleRefetch() {
-    if (refetchInterval == null) return;
+    if (isDisposed || refetchInterval == null) return;
     _refetchTimer?.cancel();
     _refetchTimer = Timer(refetchInterval as Duration, refetch);
   }
@@ -235,11 +235,15 @@ abstract class Observer<TData, TError extends Exception,
   /// based on [enabled], [refetchOnMount], and whether data is already cached.
   void initialize();
 
+  /// Whether this observer has been disposed.
+  bool isDisposed = false;
+
   /// Disposes the observer.
   ///
   /// Cancels any scheduled refetches and cleans up resources.
   /// Called when the observer is no longer needed.
   void dispose() {
+    isDisposed = true;
     _refetchTimer?.cancel();
   }
 }
@@ -617,6 +621,10 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         }
       } else {
         _resolver.cancel();
+        for (var resolver in _refetchResolvers) {
+          resolver.cancel();
+        }
+        _refetchResolvers.clear();
         _cancelRefetch();
       }
     }
@@ -707,17 +715,19 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
     var hadError = false;
 
     for (var i = 0; i < pageParams.length; i++) {
-      if (!enabled) break;
+      if (!enabled || isDisposed) break;
 
       final param = pageParams[i];
       final resolver = RetryResolver();
       _refetchResolvers.add(resolver);
 
+      var isCancelled = false;
       await resolver.resolve<TData, TError>(
         () => queryFn(param),
         retryCount: retryCount,
         retryDelay: retryDelay,
         onResolve: (refetchedData) {
+          if (isDisposed) return;
           final newPages = [...currentData.pages];
           newPages[i] = refetchedData;
 
@@ -734,15 +744,18 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         },
         onError: (error) {
           hadError = true;
+          if (isDisposed) return;
           cache.dispatch(query.key, DispatchAction.refetchError, error);
           _scheduleRefetch();
         },
         onCancel: () {
+          isCancelled = true;
+          if (isDisposed) return;
           cache.dispatch(query.key, DispatchAction.cancelFetch, null);
         },
       );
 
-      if (hadError) {
+      if (hadError || isCancelled || isDisposed || !enabled) {
         break;
       }
     }
@@ -754,7 +767,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
     final pageParam = _paramFlag;
     final meta = _metaFlag;
 
-    if (!enabled || query.isFetching) {
+    if (!enabled || isDisposed || query.isFetching) {
       return;
     }
 
@@ -767,6 +780,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
       retryCount: retryCount,
       retryDelay: retryDelay,
       onResolve: (data) {
+        if (isDisposed) return;
         final pages = [...(query.data?.pages ?? [])];
         final pageParams = [...(query.data?.pageParams ?? [])];
 
@@ -798,10 +812,12 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         actionFlag = DispatchAction.success;
       },
       onError: (error) {
+        if (isDisposed) return;
         cache.dispatch(query.key, DispatchAction.error, error);
         actionFlag = DispatchAction.error;
       },
       onCancel: () {
+        if (isDisposed) return;
         cache.dispatch(query.key, DispatchAction.cancelFetch, null);
         actionFlag = DispatchAction.cancelFetch;
       },
@@ -812,7 +828,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
       DispatchAction.success,
       DispatchAction.error,
     ];
-    if (scheduleRefetchActions.contains(actionFlag)) {
+    if (scheduleRefetchActions.contains(actionFlag) && !isDisposed) {
       _scheduleRefetch();
     }
   }
@@ -828,5 +844,6 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
     for (var resolver in _refetchResolvers) {
       resolver.cancel();
     }
+    _refetchResolvers.clear();
   }
 }

@@ -333,5 +333,83 @@ void main() {
         expect(observer.query.data!.pages, equals(['data_0', 'data_1']));
       });
     });
+
+    test('refetch halts and does not fetch remaining pages when observer is disposed', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        final executionLog = <String>[];
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['pages_dispose_stop']),
+          initialPageParam: 0,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPageParam + 1,
+          queryFn: (page) async {
+            executionLog.add('start_$page');
+            await Future.delayed(const Duration(milliseconds: 50));
+            executionLog.add('end_$page');
+            return 'data_$page';
+          },
+        );
+
+        observer.initialize();
+        async.elapse(const Duration(milliseconds: 50));
+
+        observer.fetchNextPage();
+        async.elapse(const Duration(milliseconds: 50));
+
+        observer.fetchNextPage();
+        async.elapse(const Duration(milliseconds: 50));
+
+        expect(observer.query.data!.pages, equals(['data_0', 'data_1', 'data_2']));
+
+        executionLog.clear();
+
+        // Start sequential refetch
+        observer.refetch();
+        async.flushMicrotasks();
+        expect(executionLog, equals(['start_0']));
+
+        // Dispose observer while page 0 is in-flight
+        observer.dispose();
+
+        // Advance time to let page 0 delay expire
+        async.elapse(const Duration(milliseconds: 100));
+
+        // Page 0 completed its in-flight delay, but Page 1 and page 2 must NEVER have been started
+        expect(executionLog, equals(['start_0', 'end_0']));
+      });
+    });
+
+    test('fetchMeta is preserved on error to allow detecting failed page direction', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['failed_direction']),
+          initialPageParam: 1,
+          retryCount: 0,
+          getNextPageParam: (lastPage, pages, lastParam, params) => lastParam + 1,
+          queryFn: (pageParam) async {
+            if (pageParam == 2) {
+              throw Exception('page 2 failed');
+            }
+            return 'data_$pageParam';
+          },
+        );
+
+        observer.initialize();
+        async.flushMicrotasks();
+        expect(observer.query.isSuccess, isTrue);
+
+        observer.fetchNextPage();
+        async.flushMicrotasks();
+
+        expect(observer.query.isError, isTrue);
+        expect(observer.query.fetchMeta?.direction, equals(FetchDirection.forward));
+      });
+    });
   });
 }

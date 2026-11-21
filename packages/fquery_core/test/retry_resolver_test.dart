@@ -201,5 +201,58 @@ void main() {
         expect(secondResolved, equals('recovered'));
       });
     });
+
+    test('cancel() on idle resolver does not invoke stale onCancel', () async {
+      final resolver = RetryResolver();
+      var cancelCount = 0;
+
+      await resolver.resolve<String, Exception>(
+        () => 'done',
+        retryCount: 0,
+        retryDelay: Duration.zero,
+        onResolve: (_) {},
+        onError: (_) {},
+        onCancel: () => cancelCount++,
+      );
+
+      // Calling cancel while idle must be a no-op
+      resolver.cancel();
+      expect(cancelCount, equals(0));
+    });
+
+    test('rejected concurrent resolution does not overwrite active onCancel', () {
+      fakeAsync((async) {
+        final resolver = RetryResolver();
+        final completer = Completer<String>();
+        var firstCancelCount = 0;
+        var secondCancelCount = 0;
+
+        // First resolution starts and remains in-flight
+        resolver.resolve<String, Exception>(
+          () => completer.future,
+          retryCount: 0,
+          retryDelay: Duration.zero,
+          onResolve: (_) {},
+          onError: (_) {},
+          onCancel: () => firstCancelCount++,
+        );
+
+        // Second resolution arrives and is rejected because first is running
+        resolver.resolve<String, Exception>(
+          () => completer.future,
+          retryCount: 0,
+          retryDelay: Duration.zero,
+          onResolve: (_) {},
+          onError: (_) {},
+          onCancel: () => secondCancelCount++,
+        );
+
+        // Cancelling the active resolution must invoke first caller's onCancel, not second
+        resolver.cancel();
+
+        expect(firstCancelCount, equals(1));
+        expect(secondCancelCount, equals(0));
+      });
+    });
   });
 }

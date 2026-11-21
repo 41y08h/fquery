@@ -71,11 +71,12 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
     onMutationUpdated();
 
     dispatch(MutationDispatchAction.mutate, null);
-    final ctx = await options.onMutate?.call(variables);
 
     TData? data;
     dynamic error;
+    TContext? ctx;
     try {
+      ctx = await options.onMutate?.call(variables);
       error = null;
       data = await options.mutationFn(variables);
       dispatch(MutationDispatchAction.success, data);
@@ -110,11 +111,12 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
 
     dispatch(MutationDispatchAction.mutate, null);
 
-    final ctx = await options.onMutate?.call(variables);
     TData? data;
     dynamic error;
+    TContext? ctx;
 
     try {
+      ctx = await options.onMutate?.call(variables);
       error = null;
       data = await options.mutationFn(variables);
       dispatch(MutationDispatchAction.success, data);

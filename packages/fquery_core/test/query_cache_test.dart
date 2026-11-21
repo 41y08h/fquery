@@ -156,6 +156,70 @@ void main() {
       expect(q2.isInvalidated, isFalse);
     });
 
+    test('invalidateQueries with exact: true matches maps with different key order', () {
+      final cache = QueryCache();
+
+      cache.setQueryData<String, Exception>(
+        ['posts', {'id': 1, 'tag': 'news'}],
+        (_) => 'post1',
+      );
+
+      cache.invalidateQueries(
+        ['posts', {'tag': 'news', 'id': 1}],
+        exact: true,
+      );
+
+      final q = cache.get<String, Exception>(
+        QueryKey(['posts', {'id': 1, 'tag': 'news'}]),
+      );
+      expect(q.isInvalidated, isTrue);
+    });
+
+    test('removeQueries with exact: true matches maps with different key order', () {
+      final cache = QueryCache();
+
+      cache.setQueryData<String, Exception>(
+        ['posts', {'id': 1, 'tag': 'news'}],
+        (_) => 'post1',
+      );
+
+      cache.removeQueries(
+        ['posts', {'tag': 'news', 'id': 1}],
+        exact: true,
+      );
+
+      expect(cache.queries, isEmpty);
+    });
+
+    test('removeQueries rebuilds query and refetches when observer is actively subscribed', () async {
+      final cache = QueryCache();
+      var fetchCount = 0;
+
+      final observer = QueryObserver<String, Exception>(
+        cache: cache,
+        queryKey: QueryKey(['profile']),
+        queryFn: () {
+          fetchCount++;
+          return 'user_v$fetchCount';
+        },
+      );
+
+      // Initial fetch
+      await observer.fetch();
+      expect(observer.query.data, equals('user_v1'));
+      expect(observer.query.isSuccess, isTrue);
+
+      // Call removeQueries while observer is actively subscribed
+      cache.removeQueries(['profile'], exact: true);
+
+      // Give microtasks time to execute refetch
+      await Future.delayed(const Duration(milliseconds: 20));
+
+      expect(observer.query.data, equals('user_v2'));
+      expect(observer.query.isSuccess, isTrue);
+      expect(fetchCount, equals(2));
+    });
+
     test('isFetching tracks currently fetching queries', () {
       fakeAsync((async) {
         final cache = QueryCache();

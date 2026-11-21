@@ -246,5 +246,79 @@ void main() {
         expect(callCount, equals(2));
       });
     });
+
+    test(
+        'transitions to error and clears isPending when onMutate throws in mutate',
+        () {
+      fakeAsync((async) {
+        var callCount = 0;
+        final observer = MutationObserver<String, Exception, int, String>(
+          options: MutationOptions(
+            mutationFn: (x) {
+              callCount++;
+              return Future.value('success_$x');
+            },
+            onMutate: (x) {
+              if (x == 1) {
+                throw Exception('onMutate failed');
+              }
+              return 'ctx_$x';
+            },
+          ),
+        );
+
+        // mutate with x == 1 where onMutate throws
+        observer.mutate(1);
+        async.flushMicrotasks();
+
+        expect(observer.mutation.isError, isTrue);
+        expect(observer.mutation.isPending, isFalse);
+        expect(callCount, equals(0)); // mutationFn must not have run
+
+        // Subsequent mutate must succeed and not be frozen
+        observer.mutate(2);
+        async.flushMicrotasks();
+
+        expect(observer.mutation.isSuccess, isTrue);
+        expect(observer.mutation.data, equals('success_2'));
+        expect(callCount, equals(1));
+      });
+    });
+
+    test(
+        'transitions to error and rethrows when onMutate throws in mutateAsync',
+        () async {
+      var callCount = 0;
+      final observer = MutationObserver<String, Exception, int, String>(
+        options: MutationOptions(
+          mutationFn: (x) {
+            callCount++;
+            return Future.value('success_$x');
+          },
+          onMutate: (x) {
+            if (x == 1) {
+              throw Exception('onMutate async failed');
+            }
+            return 'ctx_$x';
+          },
+        ),
+      );
+
+      // mutateAsync with x == 1 must rethrow
+      expect(
+        () => observer.mutateAsync(1),
+        throwsA(isA<Exception>()),
+      );
+
+      expect(observer.mutation.isError, isTrue);
+      expect(observer.mutation.isPending, isFalse);
+      expect(callCount, equals(0));
+
+      // Subsequent mutateAsync must succeed
+      final result = await observer.mutateAsync(2);
+      expect(result, equals('success_2'));
+      expect(observer.mutation.isSuccess, isTrue);
+      expect(callCount, equals(1));
+    });
   });
 }

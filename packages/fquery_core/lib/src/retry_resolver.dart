@@ -61,9 +61,9 @@ class RetryResolver {
     required void Function(dynamic error) onError,
     required void Function() onCancel,
   }) async {
-    _onCancel = onCancel;
     if (_isRunning) return;
     _isRunning = true;
+    _onCancel = onCancel;
 
     try {
       final maxAttempts = retryCount + 1;
@@ -98,8 +98,11 @@ class RetryResolver {
   ///
   /// This method is safe to call even if no resolution is running.
   void cancel() {
+    if (!_isRunning) return;
     _isRunning = false;
-    _onCancel?.call();
+    final onCancel = _onCancel;
+    _onCancel = null;
+    onCancel?.call();
   }
 
   /// Resets the resolver state to allow new resolutions.
@@ -108,5 +111,6 @@ class RetryResolver {
   /// resolution completes. Can also be called manually to reset state if needed.
   void reset() {
     _isRunning = false;
+    _onCancel = null;
   }
 }

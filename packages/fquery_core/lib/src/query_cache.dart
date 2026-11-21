@@ -84,7 +84,6 @@ class QueryCache with Observable<QueryKey> {
           errorUpdatedAt: clock.now(),
           isFetching: false,
           isInvalidated: false,
-          fetchMeta: null,
         );
       case DispatchAction.success:
         return state.copyWith(
@@ -114,7 +113,6 @@ class QueryCache with Observable<QueryKey> {
           errorUpdatedAt: clock.now(),
           isFetching: false,
           isInvalidated: false,
-          fetchMeta: null,
         );
     }
   }
@@ -317,16 +315,16 @@ class QueryCache with Observable<QueryKey> {
     // because we are not removing from the map
     // but just consistency with `removeQueries`
     final toInvalidate = <Query<TData, TError>>[];
+    final targetKey = QueryKey(key);
 
     queries.forEach((queryKey, query) {
       if (exact) {
-        if (queryKey.serialized == QueryKey(key).serialized &&
-            query is Query<TData, TError>) {
+        if (queryKey == targetKey && query is Query<TData, TError>) {
           toInvalidate.add(query);
         }
       } else {
         final isPartialMatch = queryKey.raw.length >= key.length &&
-            QueryKey(queryKey.raw.sublist(0, key.length)) == QueryKey(key);
+            QueryKey(queryKey.raw.sublist(0, key.length)) == targetKey;
 
         if (isPartialMatch && query is Query<TData, TError>) {
           toInvalidate.add(query);
@@ -347,16 +345,16 @@ class QueryCache with Observable<QueryKey> {
     // Concurrent modification error if we try to remove while iterating
     // so, collect first, remove once iteration is done
     final toRemove = <Query<TData, TError>>[]; // or correct type of queryKey
+    final targetKey = QueryKey(key);
 
     queries.forEach((queryKey, query) {
       if (exact) {
-        if (queryKey.serialized == QueryKey(key).serialized &&
-            query is Query<TData, TError>) {
+        if (queryKey == targetKey && query is Query<TData, TError>) {
           toRemove.add(query);
         }
       } else {
         final isPartialMatch = queryKey.raw.length >= key.length &&
-            QueryKey(queryKey.raw.sublist(0, key.length)) == QueryKey(key);
+            QueryKey(queryKey.raw.sublist(0, key.length)) == targetKey;
 
         if (isPartialMatch && query is Query<TData, TError>) {
           toRemove.add(query);
@@ -365,7 +363,31 @@ class QueryCache with Observable<QueryKey> {
     });
 
     for (final query in toRemove) {
-      _remove(query);
+      final cacheMap = _queriesCacheMap[query.key];
+      if (cacheMap != null && cacheMap.observers.isNotEmpty) {
+        final rebuiltQuery = cacheMap.query.copyWith(
+          data: null,
+          error: null,
+          dataUpdatedAt: null,
+          errorUpdatedAt: null,
+          isFetching: false,
+          status: QueryStatus.loading,
+          isInvalidated: false,
+          fetchMeta: null,
+          isRefetchError: false,
+        );
+        _queriesCacheMap[query.key] = cacheMap.copyWith(
+          query: rebuiltQuery,
+        );
+        notifyObservers(scope: query.key);
+        for (final observer in cacheMap.observers) {
+          if (observer.enabled && !observer.isDisposed) {
+            observer.fetch();
+          }
+        }
+      } else {
+        _remove(query);
+      }
     }
   }
 
