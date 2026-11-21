@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: 'fquery',
   description: 'Effortless, powerful async state management and caching for Flutter & Dart',
-  base: '/',
+  base: (process.env.GITHUB_PAGES || process.env.GITHUB_ACTIONS) ? '/fquery/' : '/',
   cleanUrls: true,
   themeConfig: {
     nav: [
