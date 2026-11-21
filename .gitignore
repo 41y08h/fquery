@@ -11,6 +11,8 @@ pubspec.lock
 
 dev
 doc
+coverage/
+*.lcov
 docs/book/
 docs/node_modules/
 docs/.vitepress/dist/

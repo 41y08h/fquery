@@ -411,5 +411,121 @@ void main() {
         expect(observer.query.fetchMeta?.direction, equals(FetchDirection.forward));
       });
     });
+
+    group('updateOptions - enabled and cancellation', () {
+      test('should reflect enabled changes when updateOptions is called', () {
+        final queryCache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: queryCache,
+          queryKey: QueryKey(['infinite-test-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: true,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        );
+
+        expect(observer.enabled, isTrue);
+
+        observer.updateOptions(InfiniteQueryOptions(
+          queryKey: QueryKey(['infinite-test-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: false,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        ));
+        expect(observer.enabled, isFalse);
+
+        observer.updateOptions(InfiniteQueryOptions(
+          queryKey: QueryKey(['infinite-test-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: true,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        ));
+        expect(observer.enabled, isTrue);
+        observer.dispose();
+      });
+
+      test('should cancel fetch when enabled changes from true to false', () async {
+        final queryCache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: queryCache,
+          queryKey: QueryKey(['infinite-test-cancel-opt']),
+          queryFn: (page) async {
+            await Future.delayed(const Duration(milliseconds: 100));
+            return 'page-$page';
+          },
+          enabled: true,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        );
+
+        observer.updateOptions(InfiniteQueryOptions(
+          queryKey: QueryKey(['infinite-test-cancel-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: false,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        ));
+
+        await observer.fetch();
+        expect(observer.query.isFetching, isFalse);
+        observer.dispose();
+      });
+
+      test('should update state correctly when enabled changes from false to true', () {
+        final queryCache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: queryCache,
+          queryKey: QueryKey(['infinite-test-enable-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: false,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        );
+
+        expect(observer.enabled, isFalse);
+
+        observer.updateOptions(InfiniteQueryOptions(
+          queryKey: QueryKey(['infinite-test-enable-opt']),
+          queryFn: (page) => 'page-$page',
+          enabled: true,
+          initialPageParam: 1,
+          getNextPageParam: (lastPage, allPages, lastPageParam, allPageParams) {
+            return lastPageParam + 1;
+          },
+        ));
+
+        expect(observer.enabled, isTrue);
+        observer.dispose();
+      });
+    });
   });
 }

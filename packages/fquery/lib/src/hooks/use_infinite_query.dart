@@ -5,25 +5,6 @@ import 'package:fquery/src/use_observable.dart';
 import 'package:fquery/src/widgets/cache_provider.dart';
 import 'package:fquery_core/fquery_core.dart';
 
-class InfiniteQueryData<TPage, TPageParam> {
-  List<TPage> pages;
-  List<TPageParam> pageParams;
-  InfiniteQueryData({
-    this.pages = const [],
-    this.pageParams = const [],
-  });
-
-  InfiniteQueryData<TPage, TPageParam> copyWith({
-    List<TPage>? pages,
-    List<TPageParam>? pageParams,
-  }) {
-    return InfiniteQueryData<TPage, TPageParam>(
-      pages: pages ?? this.pages,
-      pageParams: pageParams ?? this.pageParams,
-    );
-  }
-}
-
 /// Used for infinite query!. In addition to `queryKey` and `queryFn`,
 /// it requires an `initialPageParam` and `getNextPageParam` option.
 /// The query function receives the `pageParam` parameter

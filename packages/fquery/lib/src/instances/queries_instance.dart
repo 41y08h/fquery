@@ -10,6 +10,7 @@ class QueriesInstance {
       isReadOnly: true,
       cache: cache,
     );
+    observer.setOptions(options);
     final queries = observer.observers
         .map(
           (observer) => QueryResult(

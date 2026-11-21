@@ -70,11 +70,11 @@ mixin Observable<NotificationScope> {
   void notifyObservers({
     NotificationScope? scope,
   }) {
-    if (scope == null) {
-      for (final listener in _listeners.values) {
-        listener();
-      }
+    for (final listener in _listeners.values) {
+      listener();
+    }
 
+    if (scope == null) {
       return;
     }
 

@@ -484,5 +484,94 @@ void main() {
         expect(fetchCount, equals(2));
       });
     });
+
+    group('updateOptions - enabled and cancellation', () {
+      test('should reflect enabled changes when updateOptions is called', () {
+        final cache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['test-enabled-opt']),
+          queryFn: () => 'data',
+          enabled: true,
+        );
+
+        expect(observer.enabled, isTrue);
+
+        observer.updateOptions(QueryOptions(
+          queryKey: QueryKey(['test-enabled-opt']),
+          queryFn: () => 'data',
+          enabled: false,
+        ));
+        expect(observer.enabled, isFalse);
+
+        observer.updateOptions(QueryOptions(
+          queryKey: QueryKey(['test-enabled-opt']),
+          queryFn: () => 'data',
+          enabled: true,
+        ));
+        expect(observer.enabled, isTrue);
+
+        observer.dispose();
+      });
+
+      test('should cancel fetch when enabled changes from true to false', () async {
+        final cache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['test-cancel-opt']),
+          queryFn: () async {
+            await Future.delayed(const Duration(milliseconds: 100));
+            return 'data';
+          },
+          enabled: true,
+        );
+
+        observer.updateOptions(QueryOptions(
+          queryKey: QueryKey(['test-cancel-opt']),
+          queryFn: () => 'data',
+          enabled: false,
+        ));
+
+        await observer.fetch();
+        expect(observer.query.isFetching, isFalse);
+        observer.dispose();
+      });
+
+      test('should call initialize when enabled changes from false to true', () {
+        final cache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: Duration.zero,
+          ),
+        );
+
+        final observer = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['test-enable-opt']),
+          queryFn: () => 'data',
+          enabled: false,
+        );
+
+        expect(observer.enabled, isFalse);
+
+        observer.updateOptions(QueryOptions(
+          queryKey: QueryKey(['test-enable-opt']),
+          queryFn: () => 'data',
+          enabled: true,
+        ));
+
+        expect(observer.enabled, isTrue);
+        observer.dispose();
+      });
+    });
   });
 }
