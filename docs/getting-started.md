@@ -17,6 +17,9 @@ dependencies:
   fquery: ^3.1.0
 ```
 
+> [!NOTE] Version Compatibility (fquery_core)
+> `fquery` re-exports `fquery_core` directly, so you only need `import 'package:fquery/fquery.dart';`. If you are using an older version (`fquery <= 3.1.0`), also add `fquery_core` to your `pubspec.yaml` and import `package:fquery_core/fquery_core.dart`.
+
 > [!TIP]
 > If you love using [Flutter Hooks](https://pub.dev/packages/flutter_hooks), install `flutter_hooks` alongside `fquery` for the ergonomic `useQuery` and `useMutation` hooks! If you prefer standard declarative widgets, `fquery` provides `QueryBuilder`, `MutationBuilder`, and `InfiniteQueryBuilder` out of the box with no extra dependencies.
 

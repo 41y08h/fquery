@@ -1,3 +1,5 @@
+export 'package:fquery_core/fquery_core.dart';
+
 export 'src/widgets/query_builder.dart';
 export 'src/widgets/cache_provider.dart';
 
