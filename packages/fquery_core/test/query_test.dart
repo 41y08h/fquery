@@ -414,5 +414,75 @@ void main() {
         expect(oReadOnly.query.data, equals('new_data'));
       });
     });
+
+    test(
+        'disposed observer is unsubscribed from scope and does not refetch on invalidation',
+        () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        var fetchCount = 0;
+
+        final observer = QueryObserver(
+          cache: cache,
+          queryKey: QueryKey(['todos_disposed']),
+          queryFn: () {
+            fetchCount++;
+            return 'todos_data';
+          },
+        );
+
+        observer.initialize();
+        async.flushMicrotasks();
+        expect(fetchCount, equals(1));
+
+        // Dispose the observer
+        observer.dispose();
+
+        // Invalidate in cache
+        cache.invalidateQueries(['todos_disposed']);
+        async.flushMicrotasks();
+
+        // Should NOT refetch because observer was disposed
+        expect(fetchCount, equals(1));
+      });
+    });
+
+    test('setting refetchInterval to null cancels active interval timer', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        var fetchCount = 0;
+
+        final observer = QueryObserver(
+          cache: cache,
+          queryKey: QueryKey(['polling_cancel']),
+          refetchInterval: const Duration(milliseconds: 100),
+          queryFn: () {
+            fetchCount++;
+            return 'data';
+          },
+        );
+
+        observer.initialize();
+        async.flushMicrotasks();
+        expect(fetchCount, equals(1));
+
+        // Advance 100ms -> should refetch
+        async.elapse(const Duration(milliseconds: 100));
+        expect(fetchCount, equals(2));
+
+        // Now disable refetchInterval by setting to null
+        observer.updateOptions(
+          QueryOptions(
+            queryKey: observer.queryKey,
+            queryFn: observer.queryFn,
+            refetchInterval: null,
+          ),
+        );
+
+        // Advance another 200ms -> timer must be cancelled, no more refetches
+        async.elapse(const Duration(milliseconds: 200));
+        expect(fetchCount, equals(2));
+      });
+    });
   });
 }

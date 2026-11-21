@@ -65,24 +65,30 @@ class RetryResolver {
     if (_isRunning) return;
     _isRunning = true;
 
-    final maxAttempts = retryCount + 1;
-    for (var attempts = 1; attempts <= maxAttempts; attempts++) {
-      if (!_isRunning) return;
-      final isLastAttempt = attempts == maxAttempts;
-      try {
-        final value = await fn();
+    try {
+      final maxAttempts = retryCount + 1;
+      for (var attempts = 1; attempts <= maxAttempts; attempts++) {
         if (!_isRunning) return;
-        onResolve(value);
-        break;
-      } on TError catch (e) {
-        if (isLastAttempt) {
+        final isLastAttempt = attempts == maxAttempts;
+        try {
+          final value = await fn();
+          if (!_isRunning) return;
+          onResolve(value);
+          break;
+        } on TError catch (e) {
+          if (isLastAttempt) {
+            onError(e);
+            break;
+          }
+          await Future.delayed(retryDelay);
+        } catch (e) {
           onError(e);
           break;
         }
-        await Future.delayed(retryDelay);
       }
+    } finally {
+      reset();
     }
-    reset();
   }
 
   /// Cancels the current resolution process.

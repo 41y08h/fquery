@@ -211,5 +211,40 @@ void main() {
         expect(notificationCount, equals(3));
       });
     });
+
+    test(
+        'transitions to error on unexpected exception and allows subsequent mutations',
+        () {
+      fakeAsync((async) {
+        var callCount = 0;
+        final observer = MutationObserver<String, FormatException, int, void>(
+          options: MutationOptions(
+            mutationFn: (x) {
+              callCount++;
+              if (callCount == 1) {
+                // Throws an unexpected exception that is NOT FormatException
+                throw RangeError('index out of bounds');
+              }
+              return Future.value('success_$x');
+            },
+          ),
+        );
+
+        // First mutate throws unexpected non-TError
+        observer.mutate(1);
+        async.flushMicrotasks();
+
+        expect(observer.mutation.isError, isTrue);
+        expect(observer.mutation.isPending, isFalse);
+
+        // Second mutate must NOT be rejected
+        observer.mutate(2);
+        async.flushMicrotasks();
+
+        expect(observer.mutation.isSuccess, isTrue);
+        expect(observer.mutation.data, equals('success_2'));
+        expect(callCount, equals(2));
+      });
+    });
   });
 }

@@ -362,12 +362,13 @@ class QueryObserver<TData, TError extends Exception>
     // [enabled]
     // [refetchInterval]
 
-    final refetchIntervalChanged = options.refetchInterval != null &&
-        options.refetchInterval != refetchInterval;
-    final isEnabledChanged =
-        options.enabled != null && options.enabled != enabled;
+    final previousEnabled = enabled;
+    final previousInterval = refetchInterval;
 
     _setOptions(options);
+
+    final isEnabledChanged = enabled != previousEnabled;
+    final refetchIntervalChanged = refetchInterval != previousInterval;
 
     if (isEnabledChanged) {
       if (enabled) {
@@ -447,7 +448,8 @@ class QueryObserver<TData, TError extends Exception>
   @override
   void dispose() {
     super.dispose();
-    cache.unsubscribe(hashCode);
+    disposeSubscribers();
+    cache.unsubscribe(hashCode, scope: queryKey);
     cache.dismantle(this);
     _resolver.cancel();
   }
@@ -600,9 +602,13 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
 
   @override
   void updateOptions(InfiniteQueryOptions<TData, TError, TPageParam> options) {
-    final refetchIntervalChanged = options.refetchInterval != refetchInterval;
-    final isEnabledChanged = options.enabled != enabled;
+    final previousEnabled = enabled;
+    final previousInterval = refetchInterval;
+
     _setOptions(options);
+
+    final isEnabledChanged = enabled != previousEnabled;
+    final refetchIntervalChanged = refetchInterval != previousInterval;
 
     if (isEnabledChanged) {
       if (enabled) {
@@ -675,7 +681,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
 
   /// Used to refetch query, it fetches all the pages sequentially.
   @override
-  void refetch() {
+  void refetch() async {
     if (!enabled || query.isFetching) {
       return;
     }
@@ -694,10 +700,16 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
     if (data == null) return;
 
     cache.dispatch(query.key, DispatchAction.fetch, null);
-    final pageParams = data.pageParams;
+    final pageParams = List.from(data.pageParams);
     _refetchResolvers = [];
 
-    pageParams.forEachIndexed((i, param) async {
+    var currentData = data;
+    var hadError = false;
+
+    for (var i = 0; i < pageParams.length; i++) {
+      if (!enabled) break;
+
+      final param = pageParams[i];
       final resolver = RetryResolver();
       _refetchResolvers.add(resolver);
 
@@ -706,30 +718,34 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         retryCount: retryCount,
         retryDelay: retryDelay,
         onResolve: (refetchedData) {
-          // Make a copy of pages to replace with refetched
-          // data without directly mutating the old `pages`
-          final newPages = [...data.pages];
+          final newPages = [...currentData.pages];
           newPages[i] = refetchedData;
 
-          // Only dispatch success action when we're done refetching
-          // i.e we've fetched the last page
           final isLastPage = i + 1 == pageParams.length;
           final action = isLastPage
               ? DispatchAction.success
               : DispatchAction.refetchSequence;
 
-          final newData = data.copyWith(pages: [...newPages]);
-          cache.dispatch(query.key, action, newData);
-          _scheduleRefetch();
+          currentData = currentData.copyWith(pages: newPages);
+          cache.dispatch(query.key, action, currentData);
+          if (isLastPage) {
+            _scheduleRefetch();
+          }
         },
         onError: (error) {
+          hadError = true;
           cache.dispatch(query.key, DispatchAction.refetchError, error);
+          _scheduleRefetch();
         },
         onCancel: () {
           cache.dispatch(query.key, DispatchAction.cancelFetch, null);
         },
       );
-    });
+
+      if (hadError) {
+        break;
+      }
+    }
   }
 
   /// This is "the" function responsible for fetching the query.
@@ -805,7 +821,8 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
   @override
   void dispose() {
     super.dispose();
-    cache.unsubscribe(hashCode);
+    disposeSubscribers();
+    cache.unsubscribe(hashCode, scope: queryKey);
     cache.dismantle(this);
     _resolver.cancel();
     for (var resolver in _refetchResolvers) {

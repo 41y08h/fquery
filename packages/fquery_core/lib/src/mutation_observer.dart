@@ -74,7 +74,7 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
     final ctx = await options.onMutate?.call(variables);
 
     TData? data;
-    TError? error;
+    dynamic error;
     try {
       error = null;
       data = await options.mutationFn(variables);
@@ -82,11 +82,15 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
       options.onSuccess?.call(data as TData, variables, ctx);
     } catch (err) {
       data = null;
-      error = err as TError;
-      dispatch(MutationDispatchAction.error, error);
-      options.onError?.call(error, variables, ctx);
+      error = err;
+      dispatch(MutationDispatchAction.error, err is TError ? err : null);
+      if (err is TError) {
+        options.onError?.call(err, variables, ctx);
+      }
+    } finally {
+      options.onSettled
+          ?.call(data, error is TError ? error : null, variables, ctx);
     }
-    options.onSettled?.call(data, error, variables, ctx);
   }
 
   /// Async version of [mutate] that throws on error.
@@ -108,24 +112,26 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
 
     final ctx = await options.onMutate?.call(variables);
     TData? data;
-    TError? error;
+    dynamic error;
 
-    return options.mutationFn(variables).then((TData td) {
+    try {
       error = null;
-      data = td;
+      data = await options.mutationFn(variables);
       dispatch(MutationDispatchAction.success, data);
-      options.onSuccess?.call(td, variables, ctx);
-    }).onError((TError err, stack) async {
+      options.onSuccess?.call(data as TData, variables, ctx);
+      return data;
+    } catch (err) {
       data = null;
       error = err;
-      dispatch(MutationDispatchAction.error, error);
-      options.onError?.call(err, variables, ctx);
-      throw err;
-    }).whenComplete(() {
-      options.onSettled?.call(data, error, variables, ctx);
-    }).then((_) {
-      return data;
-    });
+      dispatch(MutationDispatchAction.error, err is TError ? err : null);
+      if (err is TError) {
+        options.onError?.call(err, variables, ctx);
+      }
+      rethrow;
+    } finally {
+      options.onSettled
+          ?.call(data, error is TError ? error : null, variables, ctx);
+    }
   }
 
   /// Resets the mutation to its initial idle state.

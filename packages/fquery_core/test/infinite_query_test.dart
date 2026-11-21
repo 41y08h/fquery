@@ -286,5 +286,52 @@ void main() {
         expect(o1.query.data!.pages, equals([1]));
       });
     });
+
+    test('refetch fetches pages sequentially without racing', () {
+      fakeAsync((async) {
+        final cache = QueryCache();
+        final executionLog = <String>[];
+
+        final observer = InfiniteQueryObserver<String, Exception, int>(
+          cache: cache,
+          queryKey: QueryKey(['pages_sequential']),
+          initialPageParam: 0,
+          getNextPageParam: (lastPage, pages, lastPageParam, pageParams) =>
+              lastPageParam + 1,
+          queryFn: (page) async {
+            executionLog.add('start_$page');
+            await Future.delayed(const Duration(milliseconds: 50));
+            executionLog.add('end_$page');
+            return 'data_$page';
+          },
+        );
+
+        observer.initialize();
+        async.elapse(const Duration(milliseconds: 50));
+
+        observer.fetchNextPage();
+        async.elapse(const Duration(milliseconds: 50));
+
+        expect(observer.query.data!.pages, equals(['data_0', 'data_1']));
+
+        // Clear log before refetch
+        executionLog.clear();
+
+        observer.refetch();
+
+        // Page 0 should have started, but page 1 must NOT start yet (sequential execution)
+        async.flushMicrotasks();
+        expect(executionLog, equals(['start_0']));
+
+        // After page 0 completes, page 1 starts
+        async.elapse(const Duration(milliseconds: 50));
+        expect(executionLog, equals(['start_0', 'end_0', 'start_1']));
+
+        // After page 1 completes, both are done
+        async.elapse(const Duration(milliseconds: 50));
+        expect(executionLog, equals(['start_0', 'end_0', 'start_1', 'end_1']));
+        expect(observer.query.data!.pages, equals(['data_0', 'data_1']));
+      });
+    });
   });
 }
