@@ -38,11 +38,14 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.44.6'
           channel: 'stable'
           cache: true
 
       - name: Install Dart dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          dart pub global activate dartdoc
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
