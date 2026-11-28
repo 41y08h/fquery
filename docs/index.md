@@ -2,7 +2,6 @@
 layout: home
 
 hero:
-  text: "Async State Management for Flutter"
   tagline: "Effortlessly fetch, cache, and update asynchronous data in Flutter. As easy as instantiating a sync variable."
   actions:
     - theme: brand
@@ -252,8 +251,13 @@ class ProfilePage extends HookWidget {
 
 ---
 
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 <div style="display: flex; gap: 1rem; justify-content: center; margin: 3rem 0; flex-wrap: wrap;">
-  <a href="/getting-started" class="VPButton medium brand">Get Started in 5 Minutes →</a>
-  <a href="/flutter/overview" class="VPButton medium alt">Flutter Integration Guide</a>
-  <a href="/core-concepts/query-cache" class="VPButton medium alt">Explore Core Concepts</a>
+  <a :href="withBase('/getting-started')" class="VPButton medium brand">Get Started in 5 Minutes →</a>
+  <a :href="withBase('/flutter/overview')" class="VPButton medium alt">Flutter Integration Guide</a>
+  <a :href="withBase('/core-concepts/query-cache')" class="VPButton medium alt">Explore Core Concepts</a>
+  <a :href="withBase('/api/')" class="VPButton medium alt">API Reference</a>
 </div>

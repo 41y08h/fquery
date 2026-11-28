@@ -15,5 +15,7 @@ coverage/
 *.lcov
 docs/book/
 docs/node_modules/
+docs/api/
+docs/.vitepress/api-sidebar.json
 docs/.vitepress/dist/
 docs/.vitepress/cache/

@@ -7,6 +7,10 @@ on:
       - dev
     paths:
       - 'docs/**'
+      - 'packages/fquery/lib/**'
+      - 'packages/fquery_core/lib/**'
+      - 'packages/fquery/pubspec.yaml'
+      - 'packages/fquery_core/pubspec.yaml'
       - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
 
@@ -31,6 +35,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -38,8 +51,12 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
-      - name: Install dependencies
+      - name: Install docs dependencies
         run: npm ci
+        working-directory: docs
+
+      - name: Generate API documentation from dartdoc
+        run: npm run docs:api
         working-directory: docs
 
       - name: Build with VitePress

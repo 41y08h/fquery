@@ -8,7 +8,7 @@ const { Layout } = DefaultTheme
   <Layout>
     <template #home-hero-info-before>
       <div class="hero-banner-container">
-        <img src="/banner.png" alt="fquery banner" class="hero-banner-image" />
+        <img src="/banner.svg" alt="fquery banner" class="hero-banner-image" />
       </div>
     </template>
   </Layout>
