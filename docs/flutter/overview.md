@@ -6,8 +6,6 @@
 flutter pub add fquery
 ```
 
----
-
 ## 1. Setup: `CacheProvider`
 
 Wrap your widget tree with `CacheProvider` to provide the `QueryCache` to all child widgets and hooks:
@@ -32,8 +30,6 @@ void main() {
   );
 }
 ```
-
----
 
 ## 2. Using with `flutter_hooks`
 
@@ -79,8 +75,6 @@ class UserProfilePage extends HookWidget {
 - **`useQueries`**: Observes multiple queries in parallel.
 - **`useIsFetching`**: Tracks the total count of queries currently fetching across the app.
 
----
-
 ## 3. Using with Widgets (`QueryBuilder`)
 
 If you don't use `flutter_hooks`, `fquery` includes declarative builder widgets that work anywhere in a standard `StatelessWidget` or `StatefulWidget`:
@@ -119,8 +113,6 @@ class PostDetailWidget extends StatelessWidget {
 - **`InfiniteQueryBuilder`**: Paginated scroll builder.
 - **`QueriesBuilder`**: Dynamic parallel queries builder.
 - **`IsFetchingBuilder`**: Reactive indicator for network activity.
-
----
 
 ## 4. Reading Query State Outside Builders
 

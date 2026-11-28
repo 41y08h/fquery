@@ -6,8 +6,6 @@ Data is encapsulated in an `InfiniteQueryData<TData, TPageParam>`, which stores:
 - `pages`: A `List<TData>` containing each loaded page.
 - `pageParams`: A `List<TPageParam>` containing the parameter used for each page.
 
----
-
 ## Setup Example
 
 ```dart
@@ -28,28 +26,50 @@ final observer = InfiniteQueryObserver<PageResult, Exception, int>(
 observer.initialize();
 ```
 
----
-
 ## Pagination Actions
 
 ### Fetching Next Page
 ```dart
-if (observer.hasNextPage && !observer.query.isFetching) {
-  observer.fetchNextPage();
-}
+observer.fetchNextPage();
 ```
 
 ### Fetching Previous Page
 ```dart
-if (observer.hasPreviousPage && !observer.query.isFetching) {
-  observer.fetchPreviousPage();
-}
+observer.fetchPreviousPage();
 ```
 
----
+
 
 ## Sequential Refetching
 
 When an infinite query is refetched (or invalidated), `InfiniteQueryObserver` refetches **all existing cached pages sequentially**, preserving the exact page count and updating cached entries in-place.
 
 If any page fetch fails during the sequence, the refetch stops, preserving previously resolved pages and safely reporting the error without data corruption.
+
+## Detecting Refetch Errors
+
+Because an infinite query can fail during an initial load, a forward/backward page fetch, or a background sequential refetch, you can check **`isRefetchError`** to tell specifically when a sequential refetch failed after data was already loaded:
+
+- **On `InfiniteQueryObserver` (`fquery_core`)**: inspect `observer.query.isRefetchError` (alongside `observer.query.error` and `observer.query.data`).
+- **On `InfiniteQueryResult` (`InfiniteQueryBuilder` / `useInfiniteQuery`)**: inspect `result.isRefetchError` to distinguish a refetch failure from `result.isFetchNextPageError`, `result.isFetchPreviousPageError`, or an initial load error (`result.isError && result.data == null`).
+
+When a sequential refetch fails:
+- `isRefetchError` is `true`
+- `isError` (and `status == QueryStatus.error`) is also `true`
+- `error` holds the failure from the page that failed
+- `data` still retains the previously cached (and any already-refetched) pages so your UI does not have to blank out
+
+```dart
+if (query.isRefetchError) {
+  // Sequential refetch failed, but cached pages (`query.data`) are still available
+  showSnackBar('Failed to refresh feed: ${query.error}');
+} else if (query.isFetchNextPageError) {
+  // `fetchNextPage()` failed
+} else if (query.isFetchPreviousPageError) {
+  // `fetchPreviousPage()` failed
+} else if (query.isError) {
+  // Initial fetch failed with no cached pages yet
+}
+```
+
+`isRefetchError` resets back to `false` once a subsequent fetch or refetch completes successfully.

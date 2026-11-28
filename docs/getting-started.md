@@ -1,4 +1,4 @@
-# Getting Started
+# Installation and Quickstart
 
 Welcome to **fquery** — the asynchronous state management and caching library for Flutter and Dart.
 
@@ -22,8 +22,6 @@ dependencies:
 
 > [!TIP]
 > If you love using [Flutter Hooks](https://pub.dev/packages/flutter_hooks), install `flutter_hooks` alongside `fquery` for the ergonomic `useQuery` and `useMutation` hooks! If you prefer standard declarative widgets, `fquery` provides `QueryBuilder`, `MutationBuilder`, and `InfiniteQueryBuilder` out of the box with no extra dependencies.
-
----
 
 ## 1. Quickstart (Flutter)
 
@@ -132,8 +130,6 @@ class PostsPage extends HookWidget {
 }
 ```
 
----
-
 ## 2. Quickstart (Pure Dart)
 
 If you are building a server, CLI, or non-Flutter Dart application, you can use the core primitives directly:
@@ -181,8 +177,6 @@ void main() async {
   observer.dispose();
 }
 ```
-
----
 
 ## Key Life-Cycle Rules
 

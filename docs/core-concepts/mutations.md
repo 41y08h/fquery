@@ -8,8 +8,6 @@ While queries are meant for fetching data without modifying server state, **muta
 - Optimistic updates via context rollbacks.
 - Lifecycle callbacks: `onMutate`, `onSuccess`, `onError`, and `onSettled`.
 
----
-
 ## Defining a Mutation
 
 ```dart
@@ -52,8 +50,6 @@ final mutation = MutationObserver<Todo, Exception, String, List<Todo>>(
 );
 ```
 
----
-
 ## Triggering Mutations
 
 There are two methods to trigger a mutation:
@@ -74,8 +70,6 @@ try {
 }
 ```
 Throws on failure so caller can handle errors using standard `try/catch`.
-
----
 
 ## Resetting State
 

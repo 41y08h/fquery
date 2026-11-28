@@ -19,27 +19,32 @@ features:
   - icon: ⚡
     title: As Easy as a Sync Variable
     details: "Manage server state, REST APIs, GraphQL, SQLite, or any Future effortlessly. Just provide a fetcher function and fquery handles state, caching, and lifecycle."
+  - icon: 🧱
+    title: Declarative Widgets & Hooks
+    details: "Build reactive UIs using QueryBuilder, MutationBuilder, and InfiniteQueryBuilder widgets, or use Flutter Hooks (useQuery, useMutation)."
+  - icon: ✍️
+    title: Mutations & Side Effects
+    details: "Perform create, update, and delete operations with built-in pending states, concurrency guards, error recovery, and seamless cache invalidation."
   - icon: 🔄
     title: Automatic Caching & GC
     details: "Unused cache entries are automatically garbage collected past their cache duration, keeping your app fast and memory-leak free while ensuring instant screen transitions."
   - icon: ⏱️
-    title: Stale-While-Revalidate
+    title: Automatic revalidation of stale data
     details: "Serve cached data instantaneously upon navigation, while automatically re-validating in the background without UI flicker or annoying loading spinners."
-  - icon: 🎯
-    title: Request Deduplication
-    details: "Multiple widgets requesting the same key simultaneously share a single in-flight network request. Say goodbye to duplicate backend calls."
-  - icon: 🛡️
-    title: Optimistic Updates & Rollbacks
-    details: "Update UI immediately when users take action, and seamlessly roll back state if the network mutation encounters an error."
   - icon: 📜
     title: Infinite Queries & Pagination
     details: "First-class bi-directional infinite scroll with initial, next, and previous page parameters, sequential page refetches, and page capping."
-  - icon: 🧱
-    title: Declarative Widgets & Hooks
-    details: "Build reactive UIs using QueryBuilder, MutationBuilder, and InfiniteQueryBuilder widgets, or use Flutter Hooks (useQuery, useMutation)."
+  - icon: 🛡️
+    title: Optimistic Updates & Rollbacks
+    details: "Update UI immediately when users take action, and seamlessly roll back state if the network mutation encounters an error."
+
+  - icon: 🎯
+    title: Request Deduplication
+    details: "Multiple widgets requesting the same key simultaneously share a single in-flight network request. Say goodbye to duplicate backend calls."
   - icon: 🔁
     title: Smart Retries & Refetching
     details: "Built-in configurable retry delay and intervals, plus automatic refetch-on-mount triggers for mission-critical data synchronization."
+
 ---
 
 <div style="text-align: center; margin: 2rem 0; display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -60,9 +65,15 @@ features:
   </a>
 </div>
 
-## Declarative Data Fetching in Action
+## How It Works: See It in Action
 
-Simply provide your query key and fetch function—`fquery` handles caching, loading states, background refetching, deduplication, and garbage collection:
+If you've ever used `FutureBuilder` or written repetitive `isLoading`, `hasError`, and `setState` boilerplate just to fetch data from an API, **`fquery`** eliminates that completely.
+
+You only need to provide two things:
+1. **A Query Key** (`['todos']`) — A unique identifier used to cache and share data across any screen in your app.
+2. **A Fetcher Function** (`api.getTodos`) — Any asynchronous function that returns a `Future`.
+
+`fquery` automatically manages the entire lifecycle: tracking loading and error states, caching responses in memory, deduplicating identical network requests, and updating stale data in the background without UI flicker.
 
 ::: code-group
 
@@ -77,10 +88,14 @@ class TodosWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return QueryBuilder<List<Todo>, Exception>(
       options: QueryOptions(
+        // 1. Identify & cache this data across your entire app
         queryKey: QueryKey(['todos']),
+        // 2. Provide any async function that returns data
         queryFn: todosAPI.getAll,
+        // 3. Serve cached data instantly while refreshing in the background
         staleDuration: const Duration(seconds: 30),
       ),
+      // 4. Reactively build your UI based on query status
       builder: (context, todos) {
         if (todos.isLoading) {
           return const Center(child: CircularProgressIndicator());
@@ -90,6 +105,7 @@ class TodosWidget extends StatelessWidget {
           return Center(child: Text('Error: ${todos.error}'));
         }
 
+        // Fresh or cached data is immediately available!
         return ListView.builder(
           itemCount: todos.data!.length,
           itemBuilder: (context, index) => ListTile(
@@ -102,7 +118,7 @@ class TodosWidget extends StatelessWidget {
 }
 ```
 
-```dart [Hooks]
+```dart [Hooks (useQuery)]
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:fquery/fquery.dart';
@@ -112,6 +128,7 @@ class TodosPage extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 1-line async state management: automatic caching, loading, errors & refetching
     final todos = useQuery<List<Todo>, Exception>(
       ['todos'],
       todosAPI.getAll,
@@ -140,8 +157,6 @@ class TodosPage extends HookWidget {
 
 <div id="why-fquery"></div>
 
----
-
 ## Why Choose `fquery`?
 
 In Flutter, managing asynchronous data often leads to boilerplates of `FutureBuilder`, custom state machines, complex store setups, and fragile manual cache stores. `fquery` changes that entirely.
@@ -155,8 +170,6 @@ In Flutter, managing asynchronous data often leads to boilerplates of `FutureBui
 | **Memory Management** | High risk of memory leaks from stale stream subscriptions | **Reference-counted GC** automatically purges unused queries |
 | **Optimistic UI** | Complex rollback logic and manual snapshot coordination | **Native `onMutate` rollback context** built into every mutation |
 | **Infinite Lists** | Fragile scroll listeners, manual page index math | **First-class `InfiniteQueryBuilder`** with bi-directional pagination |
-
----
 
 ## Quickstart in 3 Steps
 

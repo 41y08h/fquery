@@ -5,8 +5,6 @@ When state changes on the server (e.g. through a mutation or a server push event
 1. **Invalidation (`invalidateQueries`)**: Mark queries as dirty and refetch them from the source of truth.
 2. **Manual Updates (`setQueryData`)**: Update cached records directly in memory for instantaneous zero-latency updates.
 
----
-
 ## Query Invalidation
 
 ```dart
@@ -24,8 +22,6 @@ cache.invalidateQueries(['posts', {'status': 'published'}]);
 - If an observer is **active** (mounted and enabled), it immediately initiates a background fetch and notifies subscribers when complete.
 - If no observer is currently mounted, the query state is flagged with `isInvalidated = true`. When an observer subsequently mounts, it bypasses `staleDuration` and fetches immediately.
 
----
-
 ## Manual Updates (`setQueryData`)
 
 If the server response already includes the updated object, you can directly write it to the cache to avoid a redundant HTTP GET request:
@@ -37,8 +33,6 @@ cache.setQueryData<Post, Exception>(['posts', 42], (previous) {
   return previous.copyWith(title: 'Updated Title');
 });
 ```
-
----
 
 ## Removing Queries (`removeQueries`)
 

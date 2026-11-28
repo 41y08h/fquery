@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
-export default defineConfig({
-  title: 'fquery',
+export default withMermaid(
+  defineConfig({
+    title: 'fquery',
   description: 'Effortless, powerful async state management and caching for Flutter & Dart',
   base: (process.env.GITHUB_PAGES || process.env.GITHUB_ACTIONS) ? '/fquery/' : '/',
   cleanUrls: true,
@@ -56,4 +58,9 @@ export default defineConfig({
       copyright: 'Copyright © 2024-present Piyush and contributors',
     },
   },
-})
+  vite: {
+    optimizeDeps: {
+      include: ['mermaid', 'fastdom'],
+    },
+  },
+}))

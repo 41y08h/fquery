@@ -2,8 +2,6 @@
 
 A `QueryObserver<TData, TError>` coordinates fetching, caching, deduplication, and refetching for a single query.
 
----
-
 ## Creating an Observer
 
 ```dart
@@ -21,8 +19,6 @@ final observer = QueryObserver<Post, Exception>(
 );
 ```
 
----
-
 ## Observer State: `query`
 
 You can inspect the observer's current query state via `observer.query`:
@@ -39,8 +35,6 @@ print('data: ${query.data}');             // TData?
 print('error: ${query.error}');           // TError?
 print('dataUpdatedAt: ${query.dataUpdatedAt}');
 ```
-
----
 
 ## Subscribing to Changes
 
@@ -61,8 +55,6 @@ observer.unsubscribe(hashCode);
 // Or dispose completely
 observer.dispose();
 ```
-
----
 
 ## Updating Configuration (`updateOptions`)
 

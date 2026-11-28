@@ -4,8 +4,6 @@ When an application needs to fetch multiple queries in parallel whose quantity o
 
 Unlike `QueryObserver`, `QueriesObserver` does not observe a single key. Instead, it owns a dynamic list of child `QueryObserver` instances and propagates child notifications through a unified subscription.
 
----
-
 ## Usage Example
 
 ```dart
@@ -36,8 +34,6 @@ queriesObserver.setOptions(
 // Clean up child observers on dispose
 queriesObserver.dispose();
 ```
-
----
 
 ## Smart Reconciliation
 

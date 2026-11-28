@@ -2,8 +2,6 @@
 
 `fquery_core` employs a deterministic, reference-counted garbage collection (GC) mechanism to keep memory overhead minimal.
 
----
-
 ## How Garbage Collection Works
 
 1. **Active Observers Prevent Collection**: As long as at least one active (non-disposed) observer is subscribed to a query key, that query remains pinned in `QueryCache` and will never be garbage collected.
@@ -11,8 +9,6 @@
 3. **Countdown Begins**: If the detached observer was the last active observer for that query, `QueryCache` starts a timer based on the query's `cacheDuration`.
 4. **Purge**: If the timer expires before any new observer subscribes to that key, the query is purged from `QueryCache`.
 5. **Re-mount Resets Timer**: If a new observer subscribes to the key before the timer expires, the timer is cancelled and the cached data is immediately available.
-
----
 
 ## Longest Lifetime Wins
 

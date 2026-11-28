@@ -2,22 +2,6 @@
 
 The `QueryCache` is the central nervous system of `fquery_core`. It stores all cached queries, tracks active observers, manages garbage collection, and applies state transitions via an internal reducer.
 
-```dart
-final cache = QueryCache(
-  defaultQueryOptions: DefaultQueryOptions(
-    enabled: true,
-    refetchOnMount: RefetchOnMount.stale,
-    staleDuration: Duration(seconds: 30),
-    cacheDuration: Duration(minutes: 5),
-    refetchInterval: null,
-    retryCount: 3,
-    retryDelay: Duration(seconds: 1, milliseconds: 500),
-  ),
-);
-```
-
----
-
 ## Cache Operations
 
 ### 1. Invalidation (`invalidateQueries`)

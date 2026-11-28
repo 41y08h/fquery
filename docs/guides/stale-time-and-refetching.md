@@ -5,8 +5,6 @@ Understanding the distinction between **stale data** and **cached data** is esse
 - **`cacheDuration`**: How long inactive data stays in memory before being garbage collected.
 - **`staleDuration`**: How long data is considered "fresh" before an observer treats it as "stale" and eligible for a background refetch.
 
----
-
 ## Fresh vs Stale
 
 When a query resolves successfully, its `dataUpdatedAt` timestamp is recorded.
@@ -19,8 +17,6 @@ final isStale = query.dataUpdatedAt
 
 - **While Fresh (`now < dataUpdatedAt + staleDuration`)**: If an observer mounts or requests data, it returns cached data immediately **without triggering a network request**.
 - **When Stale (`now >= dataUpdatedAt + staleDuration`)**: Cached data is still returned immediately (so the UI never flickers with empty loading spinners), but a background refetch is initiated.
-
----
 
 ## Refetch Policies (`refetchOnMount`)
 
@@ -38,8 +34,6 @@ enum RefetchOnMount {
   never,
 }
 ```
-
----
 
 ## Periodic Polling (`refetchInterval`)
 

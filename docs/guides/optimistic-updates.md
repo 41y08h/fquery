@@ -4,8 +4,6 @@ Optimistic UI updates immediately render the expected result of a mutation befor
 
 If the mutation succeeds, the server's definitive response updates the cache. If the mutation fails, the application smoothly rolls back to the previous snapshot.
 
----
-
 ## The Optimistic Update Pattern
 
 In `fquery_core`, optimistic updates are handled in four steps using `MutationObserver`:
@@ -20,8 +18,6 @@ In `fquery_core`, optimistic updates are handled in four steps using `MutationOb
    - If an error occurs, use the snapshot returned in context to revert the cache.
 4. **`onSettled`**:
    - Invalidate the query to ensure the client stays in exact sync with the server.
-
----
 
 ## Complete Example
 

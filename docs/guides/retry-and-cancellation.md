@@ -2,8 +2,6 @@
 
 Network operations can fail intermittently due to temporary outages, rate limits, or packet drops. `fquery_core` provides automatic retries and cancellation management via `RetryResolver`.
 
----
-
 ## Automatic Retries
 
 When configuring a query or mutation:
@@ -22,8 +20,6 @@ final observer = QueryObserver<User, SocketException>(
 
 ### Typed Error Catching
 `fquery_core` catches errors matching the specified `TError` type. If an unexpected error is thrown (e.g. an unhandled assertion or syntax error), the resolver halts retries immediately to avoid masking bugs.
-
----
 
 ## Cancellation & Resource Management
 
