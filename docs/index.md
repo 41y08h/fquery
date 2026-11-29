@@ -255,9 +255,8 @@ class ProfilePage extends HookWidget {
 import { withBase } from 'vitepress'
 </script>
 
-<div style="display: flex; gap: 1rem; justify-content: center; margin: 3rem 0; flex-wrap: wrap;">
-  <a :href="withBase('/getting-started')" class="VPButton medium brand">Get Started in 5 Minutes →</a>
-  <a :href="withBase('/flutter/overview')" class="VPButton medium alt">Flutter Integration Guide</a>
-  <a :href="withBase('/core-concepts/query-cache')" class="VPButton medium alt">Explore Core Concepts</a>
-  <a :href="withBase('/api/')" class="VPButton medium alt">API Reference</a>
+<div style="display: flex; gap: 1rem; justify-content: center; margin: 3rem 0;">
+  <a :href="withBase('/getting-started')" class="VPButton medium brand" style="text-decoration: none">Get Started in 5 Minutes →</a>
+  <a :href="withBase('/core-concepts/query-cache')" class="VPButton medium alt" style="text-decoration: none">Explore Core Concepts</a>
+  <a :href="withBase('/api/')" class="VPButton medium alt" style="text-decoration: none">API Reference</a>
 </div>
