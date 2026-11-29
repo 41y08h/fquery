@@ -6,6 +6,22 @@ import 'package:fquery_core/fquery_core.dart';
 /// primitives) inside the data explorer.
 typedef FqueryDataSerializer = Object? Function(Object? value);
 
+/// Custom deserializer callback used by [FqueryDevtools] when saving edited JSON
+/// back into a typed query cache entry.
+typedef FqueryDataDeserializer = Object? Function(QueryKey key, Object? json);
+
+/// Top-level inspector tabs shown inside [FqueryDevtools].
+enum DevtoolsTab {
+  /// Cached queries, live status badges, actions, and data/error explorer.
+  queries,
+
+  /// Active and recent mutations with variables, results, and errors.
+  mutations,
+
+  /// Chronological cache and mutation lifecycle timeline.
+  timeline,
+}
+
 /// Screen corner where the floating [FqueryDevtools] toggle button docks.
 enum FqueryDevtoolsPosition {
   /// Bottom-right corner.
@@ -299,6 +315,116 @@ class FqueryDevtoolsTheme {
         return inactiveColor;
       case DevtoolsQueryFilter.error:
         return errorColor;
+    }
+  }
+
+  /// Returns the accent color corresponding to a [MutationStatus].
+  Color colorForMutationStatus(MutationStatus status) {
+    switch (status) {
+      case MutationStatus.idle:
+        return inactiveColor;
+      case MutationStatus.pending:
+        return fetchingColor;
+      case MutationStatus.success:
+        return freshColor;
+      case MutationStatus.error:
+        return errorColor;
+    }
+  }
+
+  /// Returns the accent color corresponding to a [QueryCacheEventType].
+  Color colorForEventType(QueryCacheEventType type) {
+    switch (type) {
+      case QueryCacheEventType.fetchStarted:
+      case QueryCacheEventType.mutationStarted:
+        return fetchingColor;
+      case QueryCacheEventType.fetchSuccess:
+      case QueryCacheEventType.mutationSuccess:
+      case QueryCacheEventType.queryDataUpdated:
+      case QueryCacheEventType.queryEnabled:
+      case QueryCacheEventType.simulationRestored:
+        return freshColor;
+      case QueryCacheEventType.fetchError:
+      case QueryCacheEventType.mutationError:
+        return errorColor;
+      case QueryCacheEventType.queryInvalidated:
+      case QueryCacheEventType.queryReset:
+      case QueryCacheEventType.simulationStarted:
+        return staleColor;
+      case QueryCacheEventType.observerAdded:
+      case QueryCacheEventType.queryCreated:
+        return accent;
+      case QueryCacheEventType.observerRemoved:
+      case QueryCacheEventType.fetchCancelled:
+      case QueryCacheEventType.queryRemoved:
+      case QueryCacheEventType.mutationReset:
+        return inactiveColor;
+      case QueryCacheEventType.queryDisabled:
+        return pausedColor;
+    }
+  }
+}
+
+/// Extension helpers for [MutationStatus] display labels.
+extension DevtoolsMutationStatusInfo on MutationStatus {
+  /// Human-readable label for a mutation status pill.
+  String get label {
+    switch (this) {
+      case MutationStatus.idle:
+        return 'Idle';
+      case MutationStatus.pending:
+        return 'Pending';
+      case MutationStatus.success:
+        return 'Success';
+      case MutationStatus.error:
+        return 'Error';
+    }
+  }
+}
+
+/// Extension helpers for [QueryCacheEventType] timeline labels.
+extension DevtoolsEventTypeInfo on QueryCacheEventType {
+  /// Concise label shown inside timeline event pills.
+  String get label {
+    switch (this) {
+      case QueryCacheEventType.queryCreated:
+        return 'Created';
+      case QueryCacheEventType.observerAdded:
+        return 'Observer +';
+      case QueryCacheEventType.observerRemoved:
+        return 'Observer -';
+      case QueryCacheEventType.fetchStarted:
+        return 'Fetch';
+      case QueryCacheEventType.fetchSuccess:
+        return 'Success';
+      case QueryCacheEventType.fetchError:
+        return 'Error';
+      case QueryCacheEventType.fetchCancelled:
+        return 'Cancelled';
+      case QueryCacheEventType.queryInvalidated:
+        return 'Invalidated';
+      case QueryCacheEventType.queryReset:
+        return 'Reset';
+      case QueryCacheEventType.queryRemoved:
+        return 'Removed';
+      case QueryCacheEventType.queryEnabled:
+        return 'Enabled';
+      case QueryCacheEventType.queryDisabled:
+        return 'Disabled';
+      case QueryCacheEventType.queryDataUpdated:
+        return 'Edited';
+      case QueryCacheEventType.simulationStarted:
+        return 'Simulated';
+      case QueryCacheEventType.simulationRestored:
+        return 'Restored';
+      case QueryCacheEventType.mutationStarted:
+        return 'Mutate';
+      case QueryCacheEventType.mutationSuccess:
+        return 'Mutated';
+      case QueryCacheEventType.mutationError:
+        return 'Mut Error';
+      case QueryCacheEventType.mutationReset:
+        return 'Mut Reset';
     }
   }
 }

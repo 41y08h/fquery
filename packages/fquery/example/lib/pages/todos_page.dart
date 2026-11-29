@@ -102,6 +102,7 @@ class _TodosPageState extends State<TodosPage> {
           child: SafeArea(
             child: MutationBuilder<Todo, Exception, String, List<Todo>>(
               todosAPI.add,
+              debugLabel: 'addTodo',
               onMutate: (text) async {
                 FocusManager.instance.primaryFocus?.unfocus();
 

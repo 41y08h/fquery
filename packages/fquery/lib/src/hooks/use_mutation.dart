@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:fquery/src/widgets/cache_provider.dart';
 import 'package:fquery_core/fquery_core.dart';
 import '../use_observable.dart';
 
@@ -29,7 +30,9 @@ MutationResult<TData, TError, TVariables>
   final void Function(TData, TVariables, TContext?)? onSuccess,
   final void Function(TError, TVariables, TContext?)? onError,
   final void Function(TData?, TError?, TVariables, TContext?)? onSettled,
+  String? debugLabel,
 }) {
+  final cache = CacheProvider.maybeOf(useContext());
   final options = useMemoized(
     () => MutationOptions(
       mutationFn: mutationFn,
@@ -49,7 +52,10 @@ MutationResult<TData, TError, TVariables>
   final observer = useMemoized(
     () => MutationObserver<TData, TError, TVariables, TContext>(
       options: options,
+      cache: cache,
+      debugLabel: debugLabel,
     ),
+    [cache, debugLabel],
   );
 
   useEffect(() {
@@ -58,6 +64,10 @@ MutationResult<TData, TError, TVariables>
     });
     return null;
   }, [observer, options]);
+
+  useEffect(() {
+    return () => observer.dispose();
+  }, [observer]);
 
   // This subscribes to the observer
   // and rebuilds the widget on updates.

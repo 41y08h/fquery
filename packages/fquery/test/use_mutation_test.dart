@@ -152,5 +152,61 @@ void main() {
 
       expect(callCounter, equals(10));
     });
+
+    testWidgets(
+      'works without CacheProvider and tracks in QueryCache when provided',
+      (tester) async {
+        late MutationResult<String, Exception, String> unattached;
+        await tester.pumpWidget(
+          HookBuilder(
+            builder: (context) {
+              unattached = useMutation<String, Exception, String, void>(
+                (value) async => 'plain:$value',
+              );
+              return const SizedBox.shrink();
+            },
+          ),
+        );
+
+        final plainResult = await unattached.mutateAsync('x');
+        expect(plainResult, equals('plain:x'));
+
+        final cache = QueryCache();
+        late MutationResult<String, Exception, String> attached;
+
+        await tester.pumpWidget(
+          CacheProvider(
+            cache: cache,
+            child: HookBuilder(
+              builder: (context) {
+                attached = useMutation<String, Exception, String, void>(
+                  (value) async => 'tracked:$value',
+                  debugLabel: 'createItem',
+                );
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(cache.mutations, isEmpty);
+
+        attached.mutate('alpha');
+        await tester.pump();
+        await tester.pump(Duration.zero);
+
+        expect(cache.mutations.length, equals(1));
+        expect(cache.mutations.single.label, equals('createItem'));
+        expect(cache.mutations.single.isActive, isTrue);
+        expect(cache.mutations.single.status, equals(MutationStatus.success));
+        expect(cache.mutations.single.variables, equals('alpha'));
+        expect(cache.mutations.single.data, equals('tracked:alpha'));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
+        expect(cache.mutations.single.isActive, isFalse);
+      },
+    );
   });
 }

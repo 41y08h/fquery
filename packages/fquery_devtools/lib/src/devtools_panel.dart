@@ -2,19 +2,37 @@ import 'package:flutter/widgets.dart';
 import 'package:fquery_core/fquery_core.dart';
 import 'package:fquery_devtools/src/formatters.dart';
 import 'package:fquery_devtools/src/models.dart';
+import 'package:fquery_devtools/src/mutations_pane.dart';
 import 'package:fquery_devtools/src/query_details_pane.dart';
+import 'package:fquery_devtools/src/timeline_pane.dart';
 import 'package:fquery_devtools/src/ui_primitives.dart';
 
-/// Docked inspector panel containing query filtering, query list, and details.
+/// Docked inspector panel containing top tabs (`Queries`, `Mutations`,
+/// `Timeline`), filtering, list views, and detail/data/error explorers.
 class DevtoolsPanel extends StatelessWidget {
+  /// Cache being inspected and manipulated.
+  final QueryCache cache;
+
   /// Current cache entries to inspect.
   final List<QueryCacheEntry> entries;
+
+  /// Current tracked mutation entries.
+  final List<MutationCacheEntry> mutations;
+
+  /// Current recorded timeline events.
+  final List<QueryCacheEvent> events;
 
   /// Reference timestamp for status badges and relative timestamps.
   final DateTime now;
 
   /// Color palette for the panel.
   final FqueryDevtoolsTheme theme;
+
+  /// Active top-level tab inside DevTools.
+  final DevtoolsTab activeTab;
+
+  /// Invoked when the user switches tabs.
+  final ValueChanged<DevtoolsTab> onTabChanged;
 
   /// Currently selected status filter tab.
   final DevtoolsQueryFilter activeFilter;
@@ -40,21 +58,32 @@ class DevtoolsPanel extends StatelessWidget {
   /// Invoked when the user selects or clears a query.
   final ValueChanged<QueryKey?> onSelectKey;
 
+  /// Invoked when tapping a query event from the timeline tab.
+  final ValueChanged<QueryKey> onJumpToQuery;
+
   /// Invoked when the close button is pressed.
   final VoidCallback onClose;
 
   /// Invoked when dragging the top handle vertically to resize the panel.
   final GestureDragUpdateCallback onResizeDrag;
 
-  /// Optional serializer forwarded to the data explorer.
+  /// Optional serializer forwarded to data explorers.
   final FqueryDataSerializer? serializer;
+
+  /// Optional deserializer forwarded to the inline JSON editor.
+  final FqueryDataDeserializer? deserializer;
 
   /// Creates a [DevtoolsPanel].
   const DevtoolsPanel({
     super.key,
+    required this.cache,
     required this.entries,
+    required this.mutations,
+    required this.events,
     required this.now,
     required this.theme,
+    required this.activeTab,
+    required this.onTabChanged,
     required this.activeFilter,
     required this.onFilterChanged,
     required this.searchController,
@@ -63,13 +92,63 @@ class DevtoolsPanel extends StatelessWidget {
     required this.onSearchChanged,
     required this.selectedKey,
     required this.onSelectKey,
+    required this.onJumpToQuery,
     required this.onClose,
     required this.onResizeDrag,
     this.serializer,
+    this.deserializer,
   });
 
   @override
   Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.background,
+        border: Border(top: BorderSide(color: theme.border, width: 1.5)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x4D000000),
+            blurRadius: 20,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          _ResizeHandle(theme: theme, onVerticalDragUpdate: onResizeDrag),
+          _HeaderBar(
+            queriesCount: entries.length,
+            mutationsCount: mutations.length,
+            eventsCount: events.length,
+            activeTab: activeTab,
+            onTabChanged: onTabChanged,
+            theme: theme,
+            onClose: onClose,
+          ),
+          Expanded(
+            child: switch (activeTab) {
+              DevtoolsTab.queries => _buildQueriesTab(),
+              DevtoolsTab.mutations => MutationsPane(
+                  cache: cache,
+                  mutations: mutations,
+                  now: now,
+                  theme: theme,
+                  serializer: serializer,
+                ),
+              DevtoolsTab.timeline => TimelinePane(
+                  cache: cache,
+                  events: events,
+                  theme: theme,
+                  onSelectQueryKey: onJumpToQuery,
+                ),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQueriesTab() {
     final normalizedQuery = searchQuery.trim().toLowerCase();
     final sortedEntries = List<QueryCacheEntry>.of(entries)
       ..sort((a, b) => a.key.serialized.compareTo(b.key.serialized));
@@ -90,93 +169,79 @@ class DevtoolsPanel extends StatelessWidget {
       }
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.background,
-        border: Border(top: BorderSide(color: theme.border, width: 1.5)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x4D000000),
-            blurRadius: 20,
-            offset: Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          _ResizeHandle(theme: theme, onVerticalDragUpdate: onResizeDrag),
-          _HeaderBar(
-            totalCount: entries.length,
-            theme: theme,
-            onClose: onClose,
-          ),
-          _FilterBar(
-            entries: sortedEntries,
-            now: now,
-            theme: theme,
-            activeFilter: activeFilter,
-            onFilterChanged: onFilterChanged,
-            searchController: searchController,
-            searchFocusNode: searchFocusNode,
-            onSearchChanged: onSearchChanged,
-          ),
-          Container(height: 1, color: theme.border),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 640;
-                if (isWide) {
-                  return Row(
-                    children: [
-                      SizedBox(
-                        width: (constraints.maxWidth * 0.42).clamp(240.0, 360.0),
-                        child: _QueryListPane(
-                          entries: filteredEntries,
-                          hasAnyEntries: entries.isNotEmpty,
-                          now: now,
-                          theme: theme,
-                          selectedKey: selectedEntry?.key,
-                          onSelectKey: onSelectKey,
-                        ),
+    return Column(
+      children: [
+        _FilterBar(
+          entries: sortedEntries,
+          now: now,
+          theme: theme,
+          activeFilter: activeFilter,
+          onFilterChanged: onFilterChanged,
+          searchController: searchController,
+          searchFocusNode: searchFocusNode,
+          onSearchChanged: onSearchChanged,
+        ),
+        Container(height: 1, color: theme.border),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 640;
+              if (isWide) {
+                return Row(
+                  children: [
+                    SizedBox(
+                      width:
+                          (constraints.maxWidth * 0.42).clamp(240.0, 360.0),
+                      child: _QueryListPane(
+                        entries: filteredEntries,
+                        hasAnyEntries: entries.isNotEmpty,
+                        now: now,
+                        theme: theme,
+                        selectedKey: selectedEntry?.key,
+                        onSelectKey: onSelectKey,
                       ),
-                      Container(width: 1, color: theme.border),
-                      Expanded(
-                        child: selectedEntry == null
-                            ? _EmptyDetailsPrompt(theme: theme)
-                            : QueryDetailsPane(
-                                entry: selectedEntry,
-                                now: now,
-                                theme: theme,
-                                serializer: serializer,
-                              ),
-                      ),
-                    ],
-                  );
-                }
+                    ),
+                    Container(width: 1, color: theme.border),
+                    Expanded(
+                      child: selectedEntry == null
+                          ? _EmptyDetailsPrompt(theme: theme)
+                          : QueryDetailsPane(
+                              cache: cache,
+                              entry: selectedEntry,
+                              now: now,
+                              theme: theme,
+                              serializer: serializer,
+                              deserializer: deserializer,
+                            ),
+                    ),
+                  ],
+                );
+              }
 
-                if (selectedEntry != null) {
-                  return QueryDetailsPane(
-                    entry: selectedEntry,
-                    now: now,
-                    theme: theme,
-                    serializer: serializer,
-                    onBack: () => onSelectKey(null),
-                  );
-                }
-
-                return _QueryListPane(
-                  entries: filteredEntries,
-                  hasAnyEntries: entries.isNotEmpty,
+              if (selectedEntry != null) {
+                return QueryDetailsPane(
+                  cache: cache,
+                  entry: selectedEntry,
                   now: now,
                   theme: theme,
-                  selectedKey: null,
-                  onSelectKey: onSelectKey,
+                  serializer: serializer,
+                  deserializer: deserializer,
+                  onBack: () => onSelectKey(null),
                 );
-              },
-            ),
+              }
+
+              return _QueryListPane(
+                entries: filteredEntries,
+                hasAnyEntries: entries.isNotEmpty,
+                now: now,
+                theme: theme,
+                selectedKey: null,
+                onSelectKey: onSelectKey,
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -217,12 +282,20 @@ class _ResizeHandle extends StatelessWidget {
 }
 
 class _HeaderBar extends StatelessWidget {
-  final int totalCount;
+  final int queriesCount;
+  final int mutationsCount;
+  final int eventsCount;
+  final DevtoolsTab activeTab;
+  final ValueChanged<DevtoolsTab> onTabChanged;
   final FqueryDevtoolsTheme theme;
   final VoidCallback onClose;
 
   const _HeaderBar({
-    required this.totalCount,
+    required this.queriesCount,
+    required this.mutationsCount,
+    required this.eventsCount,
+    required this.activeTab,
+    required this.onTabChanged,
     required this.theme,
     required this.onClose,
   });
@@ -240,25 +313,46 @@ class _HeaderBar extends StatelessWidget {
             fontSize: 12,
           ),
           const SizedBox(width: 8),
-          Text(
-            'DevTools',
-            style: TextStyle(
-              color: theme.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              decoration: TextDecoration.none,
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'DevTools',
+                  style: TextStyle(
+                    color: theme.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+                _TabButton(
+                  tabKey: const ValueKey('fquery_devtools_tab_queries'),
+                  label: 'Queries ($queriesCount)',
+                  isSelected: activeTab == DevtoolsTab.queries,
+                  theme: theme,
+                  onTap: () => onTabChanged(DevtoolsTab.queries),
+                ),
+                _TabButton(
+                  tabKey: const ValueKey('fquery_devtools_tab_mutations'),
+                  label: 'Mutations ($mutationsCount)',
+                  isSelected: activeTab == DevtoolsTab.mutations,
+                  theme: theme,
+                  onTap: () => onTabChanged(DevtoolsTab.mutations),
+                ),
+                _TabButton(
+                  tabKey: const ValueKey('fquery_devtools_tab_timeline'),
+                  label: 'Timeline ($eventsCount)',
+                  isSelected: activeTab == DevtoolsTab.timeline,
+                  theme: theme,
+                  onTap: () => onTabChanged(DevtoolsTab.timeline),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            '($totalCount ${totalCount == 1 ? 'query' : 'queries'})',
-            style: TextStyle(
-              color: theme.textSecondary,
-              fontSize: 12,
-              decoration: TextDecoration.none,
-            ),
-          ),
-          const Spacer(),
           DevtoolsActionButton(
             key: const ValueKey('fquery_devtools_close'),
             theme: theme,
@@ -267,6 +361,43 @@ class _HeaderBar extends StatelessWidget {
             child: DevtoolsVectorIcon.close(color: theme.textPrimary, size: 12),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  final Key tabKey;
+  final String label;
+  final bool isSelected;
+  final FqueryDevtoolsTheme theme;
+  final VoidCallback onTap;
+
+  const _TabButton({
+    required this.tabKey,
+    required this.label,
+    required this.isSelected,
+    required this.theme,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DevtoolsActionButton(
+      key: tabKey,
+      theme: theme,
+      isSelected: isSelected,
+      selectedColor: theme.accent,
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: isSelected ? theme.accent : theme.textSecondary,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          decoration: TextDecoration.none,
+        ),
       ),
     );
   }

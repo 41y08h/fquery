@@ -142,5 +142,69 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+      'DevTools toggleQueryEnabled toggles hook observer and survives rebuilds',
+      (tester) async {
+        var fetchCount = 0;
+        var rebuildTick = 0;
+        late StateSetter triggerRebuild;
+
+        await tester.pumpWidget(
+          CacheProvider(
+            cache: cache,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                triggerRebuild = setState;
+                return HookBuilder(
+                  builder: (context) {
+                    final query = useQuery<String, Exception>(
+                      ['toggle-hook'],
+                      () async {
+                        fetchCount++;
+                        return 'loaded_$fetchCount';
+                      },
+                      enabled: false,
+                      cacheDuration: Duration.zero,
+                      context: context,
+                    );
+                    return Text(
+                      'tick:$rebuildTick data:${query.data}',
+                      textDirection: TextDirection.ltr,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+
+        await tester.pump();
+        expect(fetchCount, equals(0));
+        expect(cache.entries.single.enabledObserverCount, equals(0));
+
+        // Enabling via DevTools fetches data and persists across rebuilds with unchanged enabled=false
+        expect(cache.toggleQueryEnabled(QueryKey(['toggle-hook'])), isTrue);
+        await tester.pump();
+        await tester.pump(Duration.zero);
+        expect(fetchCount, equals(1));
+        expect(find.text('tick:0 data:loaded_1'), findsOneWidget);
+
+        triggerRebuild(() => rebuildTick++);
+        await tester.pump();
+        await tester.pump(Duration.zero);
+        expect(cache.entries.single.enabledObserverCount, equals(1));
+
+        // Disabling via DevTools blocks further refetches even after parent rebuild
+        expect(cache.toggleQueryEnabled(QueryKey(['toggle-hook'])), isTrue);
+        triggerRebuild(() => rebuildTick++);
+        await tester.pump();
+        expect(cache.entries.single.enabledObserverCount, equals(0));
+        expect(cache.refetchQuery(QueryKey(['toggle-hook'])), isFalse);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(milliseconds: 50));
+      },
+    );
   });
 }

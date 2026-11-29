@@ -6,6 +6,8 @@ export 'src/models.dart'
     show
         DevtoolsQueryFilter,
         DevtoolsQueryStatus,
+        DevtoolsTab,
+        FqueryDataDeserializer,
         FqueryDataSerializer,
         FqueryDevtoolsPosition,
         FqueryDevtoolsTheme;

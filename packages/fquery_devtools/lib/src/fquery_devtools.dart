@@ -46,6 +46,10 @@ class FqueryDevtools extends StatefulWidget {
   /// model objects that do not implement `toMap()` or `toJson()`.
   final FqueryDataSerializer? dataSerializer;
 
+  /// Optional deserializer used when saving inline-edited JSON back into a
+  /// typed query cache entry.
+  final FqueryDataDeserializer? dataDeserializer;
+
   /// Initial panel height as a fraction of the available viewport height.
   final double initialHeightFraction;
 
@@ -59,6 +63,7 @@ class FqueryDevtools extends StatefulWidget {
     this.initialPosition = FqueryDevtoolsPosition.bottomRight,
     this.theme,
     this.dataSerializer,
+    this.dataDeserializer,
     this.initialHeightFraction = 0.52,
   });
 
@@ -72,6 +77,7 @@ class _FqueryDevtoolsState extends State<FqueryDevtools> {
 
   QueryCache? _attachedCache;
   late bool _isOpen;
+  DevtoolsTab _activeTab = DevtoolsTab.queries;
   DevtoolsQueryFilter _activeFilter = DevtoolsQueryFilter.all;
   String _searchQuery = '';
   QueryKey? _selectedKey;
@@ -276,9 +282,16 @@ class _FqueryDevtoolsState extends State<FqueryDevtools> {
                   child: Padding(
                     padding: EdgeInsets.only(bottom: padding.bottom),
                     child: DevtoolsPanel(
+                      cache: cache,
                       entries: entries,
+                      mutations: cache.mutations,
+                      events: cache.events,
                       now: now,
                       theme: theme,
+                      activeTab: _activeTab,
+                      onTabChanged: (tab) {
+                        setState(() => _activeTab = tab);
+                      },
                       activeFilter: _activeFilter,
                       onFilterChanged: (filter) {
                         setState(() => _activeFilter = filter);
@@ -293,6 +306,15 @@ class _FqueryDevtoolsState extends State<FqueryDevtools> {
                       onSelectKey: (key) {
                         setState(() => _selectedKey = key);
                       },
+                      onJumpToQuery: (key) {
+                        setState(() {
+                          _activeTab = DevtoolsTab.queries;
+                          _activeFilter = DevtoolsQueryFilter.all;
+                          _searchQuery = '';
+                          _searchController.clear();
+                          _selectedKey = key;
+                        });
+                      },
                       onClose: () => _setOpen(false),
                       onResizeDrag: (details) {
                         setState(() {
@@ -301,6 +323,7 @@ class _FqueryDevtoolsState extends State<FqueryDevtools> {
                         });
                       },
                       serializer: widget.dataSerializer,
+                      deserializer: widget.dataDeserializer,
                     ),
                   ),
                 ),

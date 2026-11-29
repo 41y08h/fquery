@@ -117,31 +117,37 @@ class _DevtoolsActionButtonState extends State<DevtoolsActionButton> {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
     final activeAccent = widget.selectedColor ?? widget.theme.accent;
-    final bgColor = widget.isSelected
-        ? activeAccent.withValues(alpha: 0.16)
-        : (_hovered ? widget.theme.surfaceElevated : widget.theme.surface);
-    final borderColor = widget.isSelected
-        ? activeAccent.withValues(alpha: 0.65)
-        : widget.theme.border;
+    final bgColor = !enabled
+        ? widget.theme.background
+        : widget.isSelected
+            ? activeAccent.withValues(alpha: 0.16)
+            : (_hovered ? widget.theme.surfaceElevated : widget.theme.surface);
+    final borderColor = !enabled
+        ? widget.theme.border.withValues(alpha: 0.5)
+        : widget.isSelected
+            ? activeAccent.withValues(alpha: 0.65)
+            : widget.theme.border;
 
     return MouseRegion(
-      cursor: widget.onTap != null
-          ? SystemMouseCursors.click
-          : SystemMouseCursors.basic,
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.forbidden,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: Container(
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: borderColor),
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.45,
+          child: Container(
+            padding: widget.padding,
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: borderColor),
+            ),
+            child: widget.child,
           ),
-          child: widget.child,
         ),
       ),
     );
@@ -230,6 +236,12 @@ class DevtoolsSearchField extends StatefulWidget {
   /// Callback fired when the search text changes.
   final ValueChanged<String> onChanged;
 
+  /// Optional key attached to the inner [EditableText].
+  final Key? inputKey;
+
+  /// Optional key attached to the clear icon button.
+  final Key? clearKey;
+
   /// Creates a [DevtoolsSearchField].
   const DevtoolsSearchField({
     super.key,
@@ -238,6 +250,8 @@ class DevtoolsSearchField extends StatefulWidget {
     required this.theme,
     required this.hintText,
     required this.onChanged,
+    this.inputKey,
+    this.clearKey,
   });
 
   @override
@@ -314,7 +328,8 @@ class _DevtoolsSearchFieldState extends State<DevtoolsSearchField> {
                       ),
                     ),
                   EditableText(
-                    key: const ValueKey('fquery_devtools_search_input'),
+                    key: widget.inputKey ??
+                        const ValueKey('fquery_devtools_search_input'),
                     controller: widget.controller,
                     focusNode: widget.focusNode,
                     style: TextStyle(
@@ -334,7 +349,8 @@ class _DevtoolsSearchFieldState extends State<DevtoolsSearchField> {
             ),
             if (widget.controller.text.isNotEmpty)
               GestureDetector(
-                key: const ValueKey('fquery_devtools_clear_search'),
+                key: widget.clearKey ??
+                    const ValueKey('fquery_devtools_clear_search'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
                   widget.controller.clear();
@@ -432,8 +448,10 @@ class _VectorIconPainter extends CustomPainter {
     switch (kind) {
       case _IconKind.close:
         final inset = w * 0.22;
-        canvas.drawLine(Offset(inset, inset), Offset(w - inset, h - inset), paint);
-        canvas.drawLine(Offset(w - inset, inset), Offset(inset, h - inset), paint);
+        canvas.drawLine(
+            Offset(inset, inset), Offset(w - inset, h - inset), paint);
+        canvas.drawLine(
+            Offset(w - inset, inset), Offset(inset, h - inset), paint);
       case _IconKind.back:
         canvas.drawPath(
           Path()
@@ -473,5 +491,191 @@ class _VectorIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _VectorIconPainter oldDelegate) {
     return oldDelegate.kind != kind || oldDelegate.color != color;
+  }
+}
+
+/// Framed inspector section card shared by query and mutation detail views.
+class DevtoolsSectionCard extends StatelessWidget {
+  /// Header label displayed at the top of the card.
+  final String title;
+
+  /// Body widget rendered inside the card.
+  final Widget child;
+
+  /// Theme palette providing surface and border colors.
+  final FqueryDevtoolsTheme theme;
+
+  /// Optional accent color for title and border emphasis.
+  final Color? accentColor;
+
+  /// Creates a [DevtoolsSectionCard].
+  const DevtoolsSectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    required this.theme,
+    this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: accentColor?.withValues(alpha: 0.45) ?? theme.border,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              color: accentColor ?? theme.textPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.none,
+            ),
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Key-value metadata row shared across inspector detail sections.
+class DevtoolsMetadataRow extends StatelessWidget {
+  /// Left-column metadata label.
+  final String label;
+
+  /// Right-column metadata value.
+  final String value;
+
+  /// Theme palette providing text colors.
+  final FqueryDevtoolsTheme theme;
+
+  /// Creates a [DevtoolsMetadataRow].
+  const DevtoolsMetadataRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 112,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: theme.textSecondary,
+                fontSize: 12,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared red-tinted error display card with runtime type, message, and copy action.
+class DevtoolsErrorCard extends StatelessWidget {
+  /// Section title (for example, `Error Explorer`).
+  final String title;
+
+  /// Error object being displayed.
+  final Object error;
+
+  /// Theme palette for error colors.
+  final FqueryDevtoolsTheme theme;
+
+  /// Creates a [DevtoolsErrorCard].
+  const DevtoolsErrorCard({
+    super.key,
+    required this.title,
+    required this.error,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DevtoolsSectionCard(
+      title: title,
+      accentColor: theme.errorColor,
+      theme: theme,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  error.runtimeType.toString(),
+                  style: TextStyle(
+                    color: theme.errorColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+              DevtoolsCopyButton(
+                text: error.toString(),
+                label: 'Copy Error',
+                theme: theme,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: theme.errorColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: theme.errorColor.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Text(
+              error.toString(),
+              style: TextStyle(
+                color: theme.textPrimary,
+                fontSize: 12,
+                height: 1.4,
+                fontFamily: 'monospace',
+                fontFamilyFallback: const ['monospace', 'Consolas', 'Menlo'],
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -17,10 +17,16 @@ class CacheProvider extends InheritedWidget {
   @override
   bool updateShouldNotify(InheritedWidget oldWidget) => false;
 
+  /// Returns the nearest ancestor [QueryCache] from [context], asserting if none is found.
   static QueryCache get(BuildContext context) {
     final CacheProvider? result =
         context.dependOnInheritedWidgetOfExactType<CacheProvider>();
     assert(result != null, 'QueryClientProvider not found');
     return result!.cache;
+  }
+
+  /// Returns the nearest ancestor [QueryCache] from [context], or `null` if absent.
+  static QueryCache? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<CacheProvider>()?.cache;
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:fquery_core/src/mutation.dart';
 import 'package:fquery_core/src/observer.dart';
+import 'package:fquery_core/src/query_cache.dart';
 
 /// A [MutationObserver] manages the execution and state of a single mutation.
 ///
@@ -32,11 +33,19 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
   /// The variables used in the last mutation execution.
   TVariables? vars;
 
+  /// Optional query cache used to track this mutation for inspection.
+  final QueryCache? cache;
+
+  /// Optional human-readable label displayed in DevTools inspectors.
+  final String? debugLabel;
+
   /// Creates a new [MutationObserver] instance.
   ///
   /// Initializes the mutation to an idle state with no data or error.
   MutationObserver({
     required this.options,
+    this.cache,
+    this.debugLabel,
   }) {
     mutation = Mutation<TData, TError>();
   }
@@ -46,6 +55,7 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
   /// Should be called when the observer is no longer needed to prevent
   /// memory leaks from lingering subscriptions.
   void dispose() {
+    cache?.detachMutationObserver(this);
     disposeSubscribers();
   }
 
@@ -190,5 +200,6 @@ class MutationObserver<TData, TError extends Exception, TVariables, TContext>
   void dispatch(MutationDispatchAction action, dynamic data) {
     mutation = _reducer(mutation, action, data);
     notifyObservers();
+    cache?.recordMutationDispatch(this, action);
   }
 }

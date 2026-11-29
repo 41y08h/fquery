@@ -25,6 +25,12 @@ class QueryCacheEntry {
   /// Whether a garbage collection timer is currently active for this entry.
   final bool isGcScheduled;
 
+  /// Whether DevTools is currently simulating a loading state for this entry.
+  final bool isSimulatedLoading;
+
+  /// Whether DevTools is currently simulating an error state for this entry.
+  final bool isSimulatedError;
+
   /// Creates an immutable cache entry snapshot for inspection.
   const QueryCacheEntry({
     required this.key,
@@ -34,6 +40,8 @@ class QueryCacheEntry {
     required this.staleDuration,
     required this.cacheDuration,
     required this.isGcScheduled,
+    this.isSimulatedLoading = false,
+    this.isSimulatedError = false,
   });
 
   /// Whether at least one observer is currently watching this cache entry.

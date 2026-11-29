@@ -1,12 +1,21 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
+import 'package:fquery_core/fquery_core.dart';
 import 'package:fquery_devtools/src/data_serializer.dart';
 import 'package:fquery_devtools/src/models.dart';
 import 'package:fquery_devtools/src/ui_primitives.dart';
 
-/// Interactive collapsible JSON / object tree view for cached query payloads.
+/// Interactive collapsible JSON / object tree view with optional inline editing.
 class DataTreeView extends StatefulWidget {
   /// Cached value rendered as an expandable tree.
   final Object? value;
+
+  /// Query key passed to [deserializer] when saving edited JSON.
+  final QueryKey? queryKey;
+
+  /// Whether [value] represents an uninitialized cache slot with no data yet.
+  final bool isEmptyState;
 
   /// Color palette used for syntax highlighting and container framing.
   final FqueryDevtoolsTheme theme;
@@ -14,12 +23,23 @@ class DataTreeView extends StatefulWidget {
   /// Optional custom serializer for non-JSON Dart model instances.
   final FqueryDataSerializer? serializer;
 
+  /// Optional custom deserializer used when saving edited JSON back to cache.
+  final FqueryDataDeserializer? deserializer;
+
+  /// Optional callback to save edited JSON values. Returning a non-null string
+  /// displays that validation error inside the inline editor.
+  final String? Function(Object? value)? onSave;
+
   /// Creates an interactive [DataTreeView] for [value].
   const DataTreeView({
     super.key,
     required this.value,
     required this.theme,
+    this.queryKey,
+    this.isEmptyState = false,
     this.serializer,
+    this.deserializer,
+    this.onSave,
   });
 
   @override
@@ -31,7 +51,12 @@ class _DataTreeViewState extends State<DataTreeView> {
   static const _monoFallbacks = ['monospace', 'Consolas', 'Menlo'];
 
   final Set<String> _expandedPaths = {_rootPath};
+  final TextEditingController _editController = TextEditingController();
+  final FocusNode _editFocusNode = FocusNode();
+
   Object? _normalized;
+  bool _isEditing = false;
+  String? _editError;
 
   @override
   void initState() {
@@ -46,6 +71,17 @@ class _DataTreeViewState extends State<DataTreeView> {
         oldWidget.serializer != widget.serializer) {
       _recompute();
     }
+    if (oldWidget.queryKey != widget.queryKey) {
+      _isEditing = false;
+      _editError = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _editController.dispose();
+    _editFocusNode.dispose();
+    super.dispose();
   }
 
   void _recompute() {
@@ -90,6 +126,58 @@ class _DataTreeViewState extends State<DataTreeView> {
       if (!_expandedPaths.remove(path)) {
         _expandedPaths.add(path);
       }
+    });
+  }
+
+  void _startEditing() {
+    final initial = widget.isEmptyState
+        ? '{}'
+        : formatInspectableText(widget.value, serializer: widget.serializer);
+    _editController.text = initial;
+    setState(() {
+      _isEditing = true;
+      _editError = null;
+    });
+    _editFocusNode.requestFocus();
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _isEditing = false;
+      _editError = null;
+    });
+  }
+
+  void _saveEdits() {
+    final onSave = widget.onSave;
+    if (onSave == null) return;
+
+    final rawText = _editController.text.trim();
+    Object? decoded;
+    try {
+      decoded = jsonDecode(rawText);
+    } on FormatException catch (e) {
+      setState(() {
+        _editError =
+            'Invalid JSON (${e.message}). Wrap strings in quotes, or use {}, [], numbers, booleans, or null.';
+      });
+      return;
+    }
+
+    final deserialized = (widget.deserializer != null && widget.queryKey != null)
+        ? widget.deserializer!(widget.queryKey!, decoded)
+        : decoded;
+    final err = onSave(deserialized);
+    if (err != null) {
+      setState(() {
+        _editError = err;
+      });
+      return;
+    }
+
+    setState(() {
+      _isEditing = false;
+      _editError = null;
     });
   }
 
@@ -241,8 +329,97 @@ class _DataTreeViewState extends State<DataTreeView> {
       widget.value,
       serializer: widget.serializer,
     );
-    final isCollection = (_normalized is Map && (_normalized as Map).isNotEmpty) ||
-        (_normalized is List && (_normalized as List).isNotEmpty);
+    final isCollection =
+        (_normalized is Map && (_normalized as Map).isNotEmpty) ||
+            (_normalized is List && (_normalized as List).isNotEmpty);
+
+    if (_isEditing) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              DevtoolsActionButton(
+                key: const ValueKey('fquery_devtools_save_data'),
+                theme: widget.theme,
+                isSelected: true,
+                selectedColor: widget.theme.freshColor,
+                onTap: _saveEdits,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Text(
+                  'Save',
+                  style: TextStyle(
+                    color: widget.theme.freshColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+              DevtoolsActionButton(
+                key: const ValueKey('fquery_devtools_cancel_edit'),
+                theme: widget.theme,
+                onTap: _cancelEditing,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: widget.theme.textSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _editFocusNode.requestFocus(),
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 84),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: widget.theme.background,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: _editError != null
+                      ? widget.theme.errorColor
+                      : widget.theme.accent,
+                ),
+              ),
+              child: EditableText(
+                key: const ValueKey('fquery_devtools_data_editor_input'),
+                controller: _editController,
+                focusNode: _editFocusNode,
+                maxLines: null,
+                minLines: 4,
+                style: _monoStyle(widget.theme.textPrimary),
+                cursorColor: widget.theme.accent,
+                backgroundCursorColor: widget.theme.surfaceElevated,
+                selectionColor: widget.theme.accent.withValues(alpha: 0.3),
+                contextMenuBuilder: null,
+              ),
+            ),
+          ),
+          if (_editError != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              _editError!,
+              style: TextStyle(
+                color: widget.theme.errorColor,
+                fontSize: 11,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,7 +428,7 @@ class _DataTreeViewState extends State<DataTreeView> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            if (isCollection) ...[
+            if (!widget.isEmptyState && isCollection) ...[
               DevtoolsActionButton(
                 key: const ValueKey('fquery_devtools_expand_all'),
                 theme: widget.theme,
@@ -283,35 +460,62 @@ class _DataTreeViewState extends State<DataTreeView> {
                 ),
               ),
             ],
-            DevtoolsCopyButton(
-              text: prettyText,
-              label: 'Copy JSON',
-              theme: widget.theme,
-            ),
+            if (!widget.isEmptyState)
+              DevtoolsCopyButton(
+                text: prettyText,
+                label: 'Copy JSON',
+                theme: widget.theme,
+              ),
+            if (widget.onSave != null)
+              DevtoolsActionButton(
+                key: const ValueKey('fquery_devtools_edit_data'),
+                theme: widget.theme,
+                onTap: _startEditing,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  widget.isEmptyState ? 'Set JSON' : 'Edit JSON',
+                  style: TextStyle(
+                    color: widget.theme.accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: widget.theme.background,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: widget.theme.border),
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 220, maxWidth: 900),
-              child: _buildNodes(
-                _normalized,
-                _rootPath,
-                0,
-                label: 'data',
+        if (widget.isEmptyState)
+          Text(
+            'No data cached yet.',
+            style: TextStyle(
+              color: widget.theme.textSecondary,
+              fontSize: 12,
+              decoration: TextDecoration.none,
+            ),
+          )
+        else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: widget.theme.background,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: widget.theme.border),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 220, maxWidth: 900),
+                child: _buildNodes(
+                  _normalized,
+                  _rootPath,
+                  0,
+                  label: 'data',
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

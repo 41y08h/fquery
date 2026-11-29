@@ -26,6 +26,9 @@ class MutationBuilder<TData, TError extends Exception, TVariables, TContext>
   /// Called when the mutation is either successful or results in an error.
   final void Function(TData?, TError?, TVariables, TContext?)? onSettled;
 
+  /// Optional label displayed in DevTools inspectors for this mutation.
+  final String? debugLabel;
+
   /// Creates a new [MutationBuilder] instance.
   MutationBuilder(
     this.mutationFn, {
@@ -35,6 +38,7 @@ class MutationBuilder<TData, TError extends Exception, TVariables, TContext>
     this.onSuccess,
     this.onError,
     this.onSettled,
+    this.debugLabel,
   });
 
   @override
@@ -61,6 +65,8 @@ class _MutationBuilderState<TData, TError extends Exception, TVariables,
     cache = CacheProvider.get(context);
 
     observer = MutationObserver<TData, TError, TVariables, TContext>(
+      cache: cache,
+      debugLabel: widget.debugLabel,
       options: MutationOptions(
         mutationFn: widget.mutationFn,
         onMutate: widget.onMutate,

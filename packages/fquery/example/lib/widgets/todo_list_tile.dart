@@ -20,10 +20,12 @@ class TodoListTile extends HookWidget {
     final controller = useTextEditingController(text: todo.text);
     final isEditingMode = useState(false);
 
-    final editMutation =
-        useMutation<Todo, Exception, String, void>((newText) async {
-      return todosAPI.edit(todo.id, newText);
-    }, onSuccess: (updatedTodo, newText, ctx) {
+    final editMutation = useMutation<Todo, Exception, String, void>(
+      (newText) async {
+        return todosAPI.edit(todo.id, newText);
+      },
+      debugLabel: 'editTodo',
+      onSuccess: (updatedTodo, newText, ctx) {
       isEditingMode.value = !isEditingMode.value;
 
       cache.setQueryData<List<Todo>, Exception>(
@@ -38,9 +40,12 @@ class TodoListTile extends HookWidget {
       );
     });
 
-    final markMutation = useMutation<Todo, Exception, bool, void>((mark) {
-      return todosAPI.mark(todo.id, mark);
-    }, onSuccess: (updatedTodo, mark, ctx) {
+    final markMutation = useMutation<Todo, Exception, bool, void>(
+      (mark) {
+        return todosAPI.mark(todo.id, mark);
+      },
+      debugLabel: 'markTodo',
+      onSuccess: (updatedTodo, mark, ctx) {
       cache.setQueryData<List<Todo>, Exception>(
         ['todos'],
         (previous) {
@@ -169,6 +174,7 @@ class TodoListTile extends HookWidget {
                     await todosAPI.delete(todo.id);
                     return id;
                   },
+                  debugLabel: 'deleteTodo',
                   onSuccess: (id, _, ctx) {
                     cache.setQueryData<List<Todo>, Exception>(
                       ['todos'],

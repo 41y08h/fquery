@@ -123,6 +123,8 @@ abstract class Observer<TData, TError extends Exception,
   /// When disabled, the observer won't fetch data or refetch automatically.
   late bool enabled;
 
+  late bool _configuredEnabled;
+
   /// Specifies when to refetch when the observer is first initialized.
   ///
   /// Options:
@@ -168,14 +170,21 @@ abstract class Observer<TData, TError extends Exception,
     required this.refetchInterval,
     required this.retryCount,
     required this.retryDelay,
-  });
+  }) : _configuredEnabled = enabled;
 
   /// Applies options to this observer.
   ///
   /// Extracts values from [options] and applies them, using cache defaults
   /// for any options that are null.
   void _setOptions(TOptions options) {
-    enabled = options.enabled ?? cache.defaultQueryOptions.enabled;
+    final nextConfigured = options.enabled ?? cache.defaultQueryOptions.enabled;
+    if (nextConfigured != _configuredEnabled) {
+      _configuredEnabled = nextConfigured;
+      cache.clearEnabledOverride(queryKey);
+      enabled = nextConfigured;
+    } else {
+      enabled = cache.enabledOverrideFor(queryKey) ?? nextConfigured;
+    }
     refetchOnMount =
         options.refetchOnMount ?? cache.defaultQueryOptions.refetchOnMount;
     staleDuration =
@@ -187,6 +196,9 @@ abstract class Observer<TData, TError extends Exception,
     retryCount = options.retryCount ?? cache.defaultQueryOptions.retryCount;
     retryDelay = options.retryDelay ?? cache.defaultQueryOptions.retryDelay;
   }
+
+  /// Updates [enabled] from DevTools cache inspection controls.
+  void setEnabled(bool nextEnabled) {}
 
   /// Callback for when the query cache is updated.
   ///
@@ -392,6 +404,22 @@ class QueryObserver<TData, TError extends Exception>
         _cancelRefetch();
       }
     }
+  }
+
+  @override
+  void setEnabled(bool nextEnabled) {
+    if (isDisposed || enabled == nextEnabled) return;
+    enabled = nextEnabled;
+    if (enabled) {
+      if (refetchInterval != null) {
+        _scheduleRefetch();
+      }
+      initialize();
+    } else {
+      _resolver.cancel();
+      _cancelRefetch();
+    }
+    notifyObservers();
   }
 
   @override
@@ -626,12 +654,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
           fetch();
         }
       } else {
-        _resolver.cancel();
-        for (var resolver in _refetchResolvers) {
-          resolver.cancel();
-        }
-        _refetchResolvers.clear();
-        _cancelRefetch();
+        _cancelActiveFetches();
       }
     }
 
@@ -643,6 +666,30 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         _cancelRefetch();
       }
     }
+  }
+
+  void _cancelActiveFetches() {
+    _resolver.cancel();
+    for (final resolver in _refetchResolvers) {
+      resolver.cancel();
+    }
+    _refetchResolvers.clear();
+    _cancelRefetch();
+  }
+
+  @override
+  void setEnabled(bool nextEnabled) {
+    if (isDisposed || enabled == nextEnabled) return;
+    enabled = nextEnabled;
+    if (enabled) {
+      if (refetchInterval != null) {
+        _scheduleRefetch();
+      }
+      initialize();
+    } else {
+      _cancelActiveFetches();
+    }
+    notifyObservers();
   }
 
   /// Fetches the next page using the [getNextPageParam] function.
