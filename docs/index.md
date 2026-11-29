@@ -5,11 +5,11 @@ hero:
   tagline: "Effortlessly fetch, cache, and update asynchronous data in Flutter. As easy as instantiating a sync variable."
   actions:
     - theme: brand
-      text: Get Started →
+      text: Installation →
       link: /getting-started
     - theme: alt
       text: Why fquery?
-      link: "#why-fquery"
+      link: /introduction
     - theme: alt
       text: GitHub ⭐
       link: https://github.com/41y08h/fquery

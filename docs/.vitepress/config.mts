@@ -14,7 +14,7 @@ const guideSidebar = [
   {
     text: 'Getting Started',
     items: [
-      { text: 'Introduction', link: '/' },
+      { text: 'Introduction', link: '/introduction' },
       { text: 'Installation & Quickstart', link: '/getting-started' },
       { text: 'Flutter Widgets & Hooks', link: '/flutter/overview' },
     ],
@@ -84,8 +84,8 @@ export default withMermaid(
         provider: 'local',
       },
       footer: {
-        message: 'Released under the MIT License.',
-        copyright: 'Copyright © 2024-present Piyush and contributors',
+        message: 'Developed under the supervision of Ilu',
+        copyright: 'Copyright © 2022-present Piyush and contributors',
       },
     },
     vite: {
