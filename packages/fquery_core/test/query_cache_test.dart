@@ -242,5 +242,67 @@ void main() {
         expect(cache.isFetching, equals(0));
       });
     });
+
+    test('entries and inspection listeners track lifecycle accurately', () {
+      fakeAsync((async) {
+        final cache = QueryCache(
+          defaultQueryOptions: DefaultQueryOptions(
+            cacheDuration: const Duration(seconds: 10),
+          ),
+        );
+        var listenerCalls = 0;
+        void listener() => listenerCalls++;
+
+        cache.addInspectionListener(listener);
+        cache.addInspectionListener(listener); // duplicate add ignored
+
+        expect(cache.entries, isEmpty);
+
+        final o1 = QueryObserver<String, Exception>(
+          cache: cache,
+          queryKey: QueryKey(['inspect']),
+          staleDuration: const Duration(seconds: 5),
+          queryFn: () async => 'hello',
+        );
+
+        expect(listenerCalls, equals(1));
+        expect(cache.entries.length, equals(1));
+        expect(cache.entries.first.observerCount, equals(1));
+        expect(cache.entries.first.enabledObserverCount, equals(1));
+        expect(cache.entries.first.staleDuration, const Duration(seconds: 5));
+        expect(cache.entries.first.isGcScheduled, isFalse);
+
+        // Read-only build without new observer must not emit inspection events
+        final callsBeforeRead = listenerCalls;
+        cache.build<String, Exception>(queryKey: QueryKey(['inspect']));
+        expect(listenerCalls, equals(callsBeforeRead));
+
+        o1.initialize();
+        async.flushMicrotasks();
+
+        final resolved = cache.entries.first;
+        expect(resolved.query.data, equals('hello'));
+        expect(resolved.isStale(resolved.query.dataUpdatedAt), isFalse);
+        expect(
+          resolved.isStale(
+            resolved.query.dataUpdatedAt!.add(const Duration(seconds: 6)),
+          ),
+          isTrue,
+        );
+
+        // Detach observer -> inactive + GC timer scheduled
+        o1.dispose();
+        final detached = cache.entries.first;
+        expect(detached.observerCount, equals(0));
+        expect(detached.isActive, isFalse);
+        expect(detached.isGcScheduled, isTrue);
+
+        // GC runs after cacheDuration and removes entry
+        async.elapse(const Duration(seconds: 10));
+        expect(cache.entries, isEmpty);
+
+        cache.removeInspectionListener(listener);
+      });
+    });
   });
 }

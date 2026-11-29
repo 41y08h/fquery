@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:fquery_core/src/cache_map.dart';
 import 'package:fquery_core/src/observer.dart';
 import 'package:fquery_core/src/query.dart';
+import 'package:fquery_core/src/query_cache_entry.dart';
 
 /// A map of query keys to their corresponding queries.
 typedef QueriesMap = Map<QueryKey, Query>;
@@ -35,6 +36,7 @@ typedef QueriesCacheMap = Map<QueryKey, CacheMap>;
 /// unused entries after their configured cache duration.
 class QueryCache with Observable<QueryKey> {
   final QueriesCacheMap _queriesCacheMap = {};
+  final List<void Function()> _inspectionListeners = [];
 
   /// Defaults applied to query observers when an option is omitted.
   final DefaultQueryOptions defaultQueryOptions;
@@ -47,6 +49,57 @@ class QueryCache with Observable<QueryKey> {
           ),
         ),
       );
+
+  /// Read-only inspection snapshots of all entries currently in the cache.
+  List<QueryCacheEntry> get entries {
+    return List<QueryCacheEntry>.unmodifiable(
+      _queriesCacheMap.entries.map((entry) {
+        final cacheMap = entry.value;
+        final observers = cacheMap.observers;
+        Duration? shortestStaleDuration;
+        var enabledCount = 0;
+
+        for (final observer in observers) {
+          if (observer.enabled) {
+            enabledCount++;
+          }
+          if (shortestStaleDuration == null ||
+              observer.staleDuration < shortestStaleDuration) {
+            shortestStaleDuration = observer.staleDuration;
+          }
+        }
+
+        return QueryCacheEntry(
+          key: entry.key,
+          query: cacheMap.query,
+          observerCount: observers.length,
+          enabledObserverCount: enabledCount,
+          staleDuration: shortestStaleDuration,
+          cacheDuration: cacheMap.cacheDuration,
+          isGcScheduled: cacheMap.gcTimer?.isActive ?? false,
+        );
+      }),
+    );
+  }
+
+  /// Registers a [listener] invoked when cache entries, observers, or states change.
+  void addInspectionListener(void Function() listener) {
+    if (!_inspectionListeners.contains(listener)) {
+      _inspectionListeners.add(listener);
+    }
+  }
+
+  /// Unregisters a previously registered inspection [listener].
+  void removeInspectionListener(void Function() listener) {
+    _inspectionListeners.remove(listener);
+  }
+
+  void _notifyInspectionListeners() {
+    if (_inspectionListeners.isEmpty) return;
+    for (final listener in List<void Function()>.of(_inspectionListeners)) {
+      listener();
+    }
+  }
 
   /// Creates a query cache with optional [defaultQueryOptions].
   QueryCache({DefaultQueryOptions? defaultQueryOptions})
@@ -130,7 +183,10 @@ class QueryCache with Observable<QueryKey> {
   /// Removes a query from the cache.
   void _remove<TData, TError extends Exception>(Query<TData, TError> query) {
     _cancelGc(query.key);
-    _queriesCacheMap.remove(query.key);
+    final removed = _queriesCacheMap.remove(query.key);
+    if (removed != null) {
+      _notifyInspectionListeners();
+    }
   }
 
   /// Returns the query identified by [queryKey].
@@ -147,22 +203,29 @@ class QueryCache with Observable<QueryKey> {
     Observer? observer,
   }) {
     late final Query<TData, TError> query;
+    var shouldNotifyInspection = false;
     try {
       final cacheMap = _queriesCacheMap[queryKey];
       if (cacheMap == null) throw QueryNotFoundException(queryKey);
 
       query = cacheMap.query as Query<TData, TError>;
 
-      _queriesCacheMap[queryKey] = cacheMap.copyWith(
-        observers: (observer == null)
-            ? cacheMap.observers
-            : {...cacheMap.observers, observer},
-        cacheDuration: Duration(
-          milliseconds: max(
-            cacheMap.cacheDuration.inMilliseconds,
-            observer?.cacheDuration.inMilliseconds ?? 0,
-          ),
+      final observerAdded =
+          observer != null && !cacheMap.observers.contains(observer);
+      final nextCacheDuration = Duration(
+        milliseconds: max(
+          cacheMap.cacheDuration.inMilliseconds,
+          observer?.cacheDuration.inMilliseconds ?? 0,
         ),
+      );
+      shouldNotifyInspection =
+          observerAdded || nextCacheDuration != cacheMap.cacheDuration;
+
+      _queriesCacheMap[queryKey] = cacheMap.copyWith(
+        observers: observerAdded
+            ? {...cacheMap.observers, observer}
+            : cacheMap.observers,
+        cacheDuration: nextCacheDuration,
         query: cacheMap.query,
       );
     } on QueryNotFoundException {
@@ -173,8 +236,12 @@ class QueryCache with Observable<QueryKey> {
             observer?.cacheDuration ?? defaultQueryOptions.cacheDuration,
         query: query,
       );
+      shouldNotifyInspection = true;
     }
     _gcRoutine(queryKey);
+    if (shouldNotifyInspection) {
+      _notifyInspectionListeners();
+    }
 
     return query;
   }
@@ -195,13 +262,16 @@ class QueryCache with Observable<QueryKey> {
     if (cacheMap == null) return;
 
     final observers = Set<Observer>.from(cacheMap.observers);
-    observers.remove(observer);
+    final removed = observers.remove(observer);
 
     _queriesCacheMap[observer.queryKey] = cacheMap.copyWith(
       observers: observers,
     );
 
     _gcRoutine(observer.queryKey);
+    if (removed) {
+      _notifyInspectionListeners();
+    }
   }
 
   /// Dispatches an action to the reducer and notifies observers.
@@ -220,6 +290,7 @@ class QueryCache with Observable<QueryKey> {
       );
       _queriesCacheMap[queryKey] = cacheMap.copyWith(query: query);
       notifyObservers(scope: queryKey);
+      _notifyInspectionListeners();
     } on QueryNotFoundException {
       return;
     }
@@ -398,6 +469,7 @@ class QueryCache with Observable<QueryKey> {
           query: rebuiltQuery,
         );
         notifyObservers(scope: query.key);
+        _notifyInspectionListeners();
         for (final observer in cacheMap.observers) {
           if (observer.enabled && !observer.isDisposed) {
             observer.fetch();

@@ -16,6 +16,8 @@ dependencies:
   fquery_core:
     # ^3.0.1
     path: ../../fquery_core
+  fquery_devtools:
+    path: ../../fquery_devtools
 
 dev_dependencies:
   flutter_test:
