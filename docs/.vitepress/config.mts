@@ -84,8 +84,42 @@ export default withMermaid(
         provider: 'local',
       },
       footer: {
-        message: 'Developed under the supervision of Ilu',
+        message: 'Developed under the supervision of Prof. Ilu',
         copyright: 'Copyright © 2022-present Piyush and contributors',
+      },
+    },
+    mermaid: {
+      fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif",
+      fontSize: 15,
+      htmlLabels: true,
+      themeCSS: '.nodeLabel p, .edgeLabel p { margin: 0; line-height: 1.5; }',
+      themeVariables: {
+        fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif",
+        fontSize: '15px',
+      },
+      flowchart: {
+        useMaxWidth: false,
+        diagramPadding: 20,
+        nodeSpacing: 45,
+        rankSpacing: 55,
+        padding: 20,
+        wrappingWidth: 260,
+        subGraphTitleMargin: {
+          top: 8,
+          bottom: 12,
+        },
+      },
+      sequence: {
+        useMaxWidth: false,
+      },
+      state: {
+        useMaxWidth: false,
+      },
+      class: {
+        useMaxWidth: false,
+      },
+      er: {
+        useMaxWidth: false,
       },
     },
     vite: {

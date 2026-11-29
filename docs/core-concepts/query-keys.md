@@ -28,23 +28,23 @@ Because cached data is uniquely addressed by its key, **multiple widgets anywher
 ```mermaid
 flowchart TD
     subgraph Widgets ["Widget Tree"]
-        W1["Widget A: UserAvatar"]
-        W2["Widget B: ProfileHeader"]
-        W3["Widget C: AccountSettings"]
+        W1["Widget A<br/>UserAvatar"]
+        W2["Widget B<br/>ProfileHeader"]
+        W3["Widget C<br/>AccountSettings"]
     end
 
     subgraph Cache ["QueryCache"]
-        CE["Cache Entry: ['user', 'me']<br/>Status: success<br/>3 Active Observers"]
+        CE["Cache Entry: ['user', 'me']<br/>Status: success · 3 Active Observers"]
     end
 
     subgraph Backend ["Remote API"]
         API["Backend Endpoint<br/>GET /user/me"]
     end
 
-    W1 -.->|Subscribes with QueryKey| CE
-    W2 -.->|Subscribes with QueryKey| CE
-    W3 -.->|Subscribes with QueryKey| CE
-    CE ==>|Single in-flight request| API
+    W1 -.->|"Subscribes"| CE
+    W2 -.->|"Subscribes"| CE
+    W3 -.->|"Subscribes"| CE
+    CE ==>|"Single in-flight request"| API
 ```
 
 ### What happens when widgets share a key?

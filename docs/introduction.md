@@ -115,11 +115,11 @@ Modern reactive tools like Riverpod's `FutureProvider` remove much of the `Loadi
 `fquery` replaces ad-hoc loading flags, manual `Map` caches, and fragile `mounted` checks with a cohesive architecture centered around one shared `QueryCache` and lightweight `Observer`s.
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph UI ["Widgets & Hooks (UI Layer)"]
-        W1["QueryBuilder / useQuery<br/>Key: ['todos']"]
-        W2["QueryBuilder / useQuery<br/>Key: ['todos']"]
-        M1["MutationBuilder / useMutation<br/>onSettled: invalidate ['todos']"]
+        W1["Query A (Widget / Hook)<br/>Key: ['todos']"]
+        W2["Query B (Widget / Hook)<br/>Key: ['todos']"]
+        M1["Mutation<br/>onSettled: invalidate ['todos']"]
     end
 
     subgraph Core ["fquery_core"]
@@ -129,13 +129,13 @@ flowchart LR
         RR["RetryResolver<br/>Retries + Cancellation"]
     end
 
-    API["Your Async Function<br/>(REST, GraphQL, SQLite, Future)"]
+    API["Your Async Function<br/>REST, GraphQL, SQLite, or Future"]
 
     W1 --> OBS1
     W2 --> OBS2
-    OBS1 <-->|"Deduplicated state & events"| QC
+    OBS1 <-->|"Deduplicated state"| QC
     OBS2 <-->|"Shared cache entry"| QC
-    M1 -->|"cache.invalidateQueries(['todos'])"| QC
+    M1 -->|"invalidateQueries(['todos'])"| QC
     QC <--> RR
     RR <-->|"Single in-flight request"| API
 ```
@@ -161,13 +161,13 @@ Here is what happens over a query's life:
 
 ```mermaid
 flowchart TD
-    A["1. First widget mounts ['todos']<br/>No cache entry yet"] --> B["Shows loading state (isLoading: true)<br/>Fetches from queryFn -> caches result"]
+    A["1. First widget mounts ['todos']<br/>No cache entry yet"] --> B["Shows initial loading (isLoading: true)<br/>Fetches queryFn and caches result"]
     B --> C["2. Widget unmounts (user navigates away)<br/>0 active observers remain"]
-    C --> D["cacheDuration GC countdown starts (5m default)<br/>Data remains in memory"]
-    D -->|"New widget mounts before 5m"| E{"Is data stale?<br/>(now > dataUpdatedAt + staleDuration)"}
-    E -->|"Fresh (now < dataUpdatedAt + staleDuration)"| F["Returns cached data immediately<br/>0 network calls"]
-    E -->|"Stale (default: Duration.zero)"| G["Shows cached data immediately (no spinner!)<br/>Refetches silently in background (isFetching: true)"]
-    D -->|"5 minutes pass with 0 observers"| H["QueryCache garbage-collects ['todos']<br/>Memory freed automatically"]
+    C --> D["cacheDuration GC timer starts (5m default)<br/>Data remains in memory"]
+    D -->|"Re-mounts within 5m"| E{"Is cached data<br/>stale?"}
+    E -->|"Fresh (within staleDuration)"| F["Returns cached data immediately<br/>0 network calls"]
+    E -->|"Stale (default: Duration.zero)"| G["Shows cached data immediately (no spinner)<br/>Refetches quietly in background (isFetching: true)"]
+    D -->|"5m passes with 0 observers"| H["QueryCache garbage-collects ['todos']<br/>Memory freed automatically"]
 ```
 
 Because `cacheDuration` only starts ticking when **all** active observers detach — and cancels immediately if a widget re-attaches — active data is never swept out from under the UI, navigation back within 5 minutes is instantaneous, and forgotten searches or detail pages never leak memory. And if two widgets ask for different `cacheDuration` values on the same key, `QueryCache` keeps the longer lifetime.

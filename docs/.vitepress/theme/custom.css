@@ -67,3 +67,31 @@
   margin-left: auto !important;
   margin-right: auto !important;
 }
+
+.vp-doc .mermaid {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background-color: var(--vp-c-bg-soft);
+}
+
+.vp-doc .mermaid svg {
+  display: block;
+  margin: 0 auto;
+  max-width: none !important;
+  height: auto;
+}
+
+.vp-doc .mermaid p {
+  margin: 0 !important;
+  line-height: 1.5 !important;
+}
+
+.vp-doc .mermaid foreignObject {
+  overflow: visible;
+}
