@@ -4,15 +4,15 @@ import 'dart:math';
 
 import 'package:clock/clock.dart';
 import 'package:fquery_core/src/cache_map.dart';
+import 'package:fquery_core/src/devtools/mutation_cache_entry.dart';
+import 'package:fquery_core/src/devtools/query_cache_entry.dart';
+import 'package:fquery_core/src/devtools/query_cache_event.dart';
 import 'package:fquery_core/src/mutation.dart';
-import 'package:fquery_core/src/mutation_cache_entry.dart';
 import 'package:fquery_core/src/mutation_observer.dart';
 import 'package:fquery_core/src/observer.dart';
 import 'package:fquery_core/src/query.dart';
-import 'package:fquery_core/src/query_cache_entry.dart';
-import 'package:fquery_core/src/query_cache_event.dart';
 
-enum _SimulationKind { loading, error }
+part 'devtools/query_cache_devtools.dart';
 
 /// A map of query keys to their corresponding queries.
 typedef QueriesMap = Map<QueryKey, Query>;
@@ -41,19 +41,8 @@ typedef QueriesCacheMap = Map<QueryKey, CacheMap>;
 /// update, invalidate, and remove cached query entries, and it garbage-collects
 /// unused entries after their configured cache duration.
 class QueryCache with Observable<QueryKey> {
-  static const int _maxEvents = 200;
-  static const int _maxInactiveMutations = 50;
-
   final QueriesCacheMap _queriesCacheMap = {};
-  final List<void Function()> _inspectionListeners = [];
-  final List<QueryCacheEvent> _events = [];
-  final Map<MutationObserver, int> _mutationIds = Map.identity();
-  final Map<int, MutationCacheEntry> _mutations = {};
-  final Map<QueryKey, Query> _simulatedBackups = {};
-  final Map<QueryKey, _SimulationKind> _activeSimulations = {};
-  final Map<QueryKey, bool> _enabledOverrides = {};
-  int _nextEventId = 1;
-  int _nextMutationId = 1;
+  final _DevtoolsCacheState _devtools = _DevtoolsCacheState();
 
   /// Defaults applied to query observers when an option is omitted.
   final DefaultQueryOptions defaultQueryOptions;
@@ -66,194 +55,6 @@ class QueryCache with Observable<QueryKey> {
           ),
         ),
       );
-
-  /// Read-only inspection snapshots of all entries currently in the cache.
-  List<QueryCacheEntry> get entries {
-    return List<QueryCacheEntry>.unmodifiable(
-      _queriesCacheMap.entries.map((entry) {
-        final cacheMap = entry.value;
-        final observers = cacheMap.observers;
-        Duration? shortestStaleDuration;
-        var enabledCount = 0;
-
-        for (final observer in observers) {
-          if (observer.enabled) {
-            enabledCount++;
-          }
-          if (shortestStaleDuration == null ||
-              observer.staleDuration < shortestStaleDuration) {
-            shortestStaleDuration = observer.staleDuration;
-          }
-        }
-
-        final simulation = _activeSimulations[entry.key];
-        return QueryCacheEntry(
-          key: entry.key,
-          query: cacheMap.query,
-          observerCount: observers.length,
-          enabledObserverCount: enabledCount,
-          staleDuration: shortestStaleDuration,
-          cacheDuration: cacheMap.cacheDuration,
-          isGcScheduled: cacheMap.gcTimer?.isActive ?? false,
-          isSimulatedLoading: simulation == _SimulationKind.loading,
-          isSimulatedError: simulation == _SimulationKind.error,
-        );
-      }),
-    );
-  }
-
-  /// Chronological inspection events recorded by this cache, newest first.
-  List<QueryCacheEvent> get events =>
-      List<QueryCacheEvent>.unmodifiable(_events.reversed);
-
-  /// Snapshots of active and recent mutations tracked by this cache, newest first.
-  List<MutationCacheEntry> get mutations =>
-      List<MutationCacheEntry>.unmodifiable(_mutations.values.toList().reversed);
-
-  /// Clears all recorded inspection timeline [events].
-  void clearEvents() {
-    _events.clear();
-    _notifyInspectionListeners();
-  }
-
-  /// Clears inactive (disposed) mutation entries from [mutations].
-  void clearMutations() {
-    _mutations.removeWhere((_, entry) => !entry.isActive);
-    _notifyInspectionListeners();
-  }
-
-  void _recordEvent(
-    QueryCacheEventType type, {
-    QueryKey? queryKey,
-    String? mutationLabel,
-    int? mutationId,
-    String? summary,
-    bool isError = false,
-  }) {
-    _events.add(
-      QueryCacheEvent(
-        id: _nextEventId++,
-        type: type,
-        timestamp: clock.now(),
-        queryKey: queryKey,
-        mutationLabel: mutationLabel,
-        mutationId: mutationId,
-        summary: summary,
-        isError: isError,
-      ),
-    );
-    if (_events.length > _maxEvents) {
-      _events.removeAt(0);
-    }
-  }
-
-  /// Records a mutation state transition dispatched by [observer].
-  void recordMutationDispatch(
-    MutationObserver observer,
-    MutationDispatchAction action,
-  ) {
-    if (action == MutationDispatchAction.reset &&
-        !_mutationIds.containsKey(observer)) {
-      return;
-    }
-
-    final id = _mutationIds[observer] ??
-        _mutationIds.putIfAbsent(observer, () => _nextMutationId++);
-    final entry = MutationCacheEntry(
-      id: id,
-      label: observer.debugLabel,
-      status: observer.mutation.status,
-      variables: observer.vars,
-      data: observer.mutation.data,
-      error: observer.mutation.error,
-      submittedAt: observer.mutation.submittedAt,
-      isActive: true,
-    );
-    _mutations[id] = entry;
-
-    switch (action) {
-      case MutationDispatchAction.mutate:
-        _recordEvent(
-          QueryCacheEventType.mutationStarted,
-          mutationId: id,
-          mutationLabel: entry.displayLabel,
-          summary: observer.vars != null ? 'variables: ${observer.vars}' : null,
-        );
-      case MutationDispatchAction.success:
-        _recordEvent(
-          QueryCacheEventType.mutationSuccess,
-          mutationId: id,
-          mutationLabel: entry.displayLabel,
-        );
-      case MutationDispatchAction.error:
-        _recordEvent(
-          QueryCacheEventType.mutationError,
-          mutationId: id,
-          mutationLabel: entry.displayLabel,
-          summary: observer.mutation.error?.toString(),
-          isError: true,
-        );
-      case MutationDispatchAction.reset:
-        _recordEvent(
-          QueryCacheEventType.mutationReset,
-          mutationId: id,
-          mutationLabel: entry.displayLabel,
-        );
-    }
-
-    _notifyInspectionListeners();
-  }
-
-  /// Marks a tracked [MutationObserver] as inactive upon disposal.
-  void detachMutationObserver(MutationObserver observer) {
-    final id = _mutationIds.remove(observer);
-    if (id == null) return;
-    final existing = _mutations[id];
-    if (existing == null) return;
-    _mutations[id] = MutationCacheEntry(
-      id: existing.id,
-      label: existing.label,
-      status: existing.status,
-      variables: existing.variables,
-      data: existing.data,
-      error: existing.error,
-      submittedAt: existing.submittedAt,
-      isActive: false,
-    );
-    _pruneInactiveMutations();
-    _notifyInspectionListeners();
-  }
-
-  void _pruneInactiveMutations() {
-    final inactiveIds = _mutations.values
-        .where((m) => !m.isActive)
-        .map((m) => m.id)
-        .toList();
-    if (inactiveIds.length <= _maxInactiveMutations) return;
-    final removeCount = inactiveIds.length - _maxInactiveMutations;
-    for (var i = 0; i < removeCount; i++) {
-      _mutations.remove(inactiveIds[i]);
-    }
-  }
-
-  /// Registers a [listener] invoked when cache entries, observers, or states change.
-  void addInspectionListener(void Function() listener) {
-    if (!_inspectionListeners.contains(listener)) {
-      _inspectionListeners.add(listener);
-    }
-  }
-
-  /// Unregisters a previously registered inspection [listener].
-  void removeInspectionListener(void Function() listener) {
-    _inspectionListeners.remove(listener);
-  }
-
-  void _notifyInspectionListeners() {
-    if (_inspectionListeners.isEmpty) return;
-    for (final listener in List<void Function()>.of(_inspectionListeners)) {
-      listener();
-    }
-  }
 
   /// Creates a query cache with optional [defaultQueryOptions].
   QueryCache({DefaultQueryOptions? defaultQueryOptions})
@@ -337,25 +138,8 @@ class QueryCache with Observable<QueryKey> {
   /// Removes a query from the cache.
   void _remove<TData, TError extends Exception>(Query<TData, TError> query) {
     _cancelGc(query.key);
-    _simulatedBackups.remove(query.key);
-    _activeSimulations.remove(query.key);
-    _enabledOverrides.remove(query.key);
     final removed = _queriesCacheMap.remove(query.key);
-    if (removed != null) {
-      _recordEvent(
-        QueryCacheEventType.queryRemoved,
-        queryKey: query.key,
-      );
-      _notifyInspectionListeners();
-    }
-  }
-
-  /// Returns an active DevTools `enabled` override for [queryKey], if any.
-  bool? enabledOverrideFor(QueryKey queryKey) => _enabledOverrides[queryKey];
-
-  /// Clears any DevTools `enabled` override for [queryKey].
-  void clearEnabledOverride(QueryKey queryKey) {
-    _enabledOverrides.remove(queryKey);
+    _devtools.onRemove(query.key, removed: removed != null);
   }
 
   /// Returns the query identified by [queryKey].
@@ -412,22 +196,14 @@ class QueryCache with Observable<QueryKey> {
       createdNewEntry = true;
     }
     _gcRoutine(queryKey);
-    if (createdNewEntry) {
-      _recordEvent(
-        QueryCacheEventType.queryCreated,
-        queryKey: queryKey,
-        summary: observer != null ? 'observers: 1' : null,
-      );
-    } else if (observerAdded) {
-      _recordEvent(
-        QueryCacheEventType.observerAdded,
-        queryKey: queryKey,
-        summary: 'observers: ${_queriesCacheMap[queryKey]?.observers.length}',
-      );
-    }
-    if (shouldNotifyInspection) {
-      _notifyInspectionListeners();
-    }
+    _devtools.onBuild(
+      queryKey,
+      createdNewEntry: createdNewEntry,
+      observerAdded: observerAdded,
+      hasObserver: observer != null,
+      observerCount: _queriesCacheMap[queryKey]?.observers.length ?? 0,
+      shouldNotify: shouldNotifyInspection,
+    );
 
     return query;
   }
@@ -455,14 +231,11 @@ class QueryCache with Observable<QueryKey> {
     );
 
     _gcRoutine(observer.queryKey);
-    if (removed) {
-      _recordEvent(
-        QueryCacheEventType.observerRemoved,
-        queryKey: observer.queryKey,
-        summary: 'observers: ${observers.length}',
-      );
-      _notifyInspectionListeners();
-    }
+    _devtools.onDismantle(
+      observer.queryKey,
+      removed: removed,
+      observerCount: observers.length,
+    );
   }
 
   /// Dispatches an action to the reducer and notifies observers.
@@ -474,45 +247,17 @@ class QueryCache with Observable<QueryKey> {
     final cacheMap = _queriesCacheMap[queryKey];
     if (cacheMap == null) return;
     try {
-      _simulatedBackups.remove(queryKey);
-      _activeSimulations.remove(queryKey);
+      _devtools.clearSimulations(queryKey);
       final query = _reducer(
         cacheMap.query,
         action,
         data,
       );
       _queriesCacheMap[queryKey] = cacheMap.copyWith(query: query);
-      _recordDispatchEvent(queryKey, action, data);
       notifyObservers(scope: queryKey);
-      _notifyInspectionListeners();
+      _devtools.onDispatch(queryKey, action, data);
     } on QueryNotFoundException {
       return;
-    }
-  }
-
-  void _recordDispatchEvent(
-    QueryKey queryKey,
-    DispatchAction action,
-    Object? data,
-  ) {
-    switch (action) {
-      case DispatchAction.fetch:
-        _recordEvent(QueryCacheEventType.fetchStarted, queryKey: queryKey);
-      case DispatchAction.success:
-      case DispatchAction.refetchSequence:
-        _recordEvent(QueryCacheEventType.fetchSuccess, queryKey: queryKey);
-      case DispatchAction.error:
-      case DispatchAction.refetchError:
-        _recordEvent(
-          QueryCacheEventType.fetchError,
-          queryKey: queryKey,
-          summary: data?.toString(),
-          isError: true,
-        );
-      case DispatchAction.cancelFetch:
-        _recordEvent(QueryCacheEventType.fetchCancelled, queryKey: queryKey);
-      case DispatchAction.invalidate:
-        _recordEvent(QueryCacheEventType.queryInvalidated, queryKey: queryKey);
     }
   }
 
@@ -683,8 +428,7 @@ class QueryCache with Observable<QueryKey> {
 
   void _resetActiveEntry(CacheMap cacheMap, {required bool triggerFetch}) {
     final key = cacheMap.query.key;
-    _simulatedBackups.remove(key);
-    _activeSimulations.remove(key);
+    _devtools.clearSimulations(key);
 
     final rebuiltQuery = cacheMap.query.copyWith(
       data: null,
@@ -698,9 +442,8 @@ class QueryCache with Observable<QueryKey> {
       isRefetchError: false,
     );
     _queriesCacheMap[key] = cacheMap.copyWith(query: rebuiltQuery);
-    _recordEvent(QueryCacheEventType.queryReset, queryKey: key);
     notifyObservers(scope: key);
-    _notifyInspectionListeners();
+    _devtools.onReset(key);
 
     if (triggerFetch) {
       for (final observer in cacheMap.observers) {
@@ -708,223 +451,6 @@ class QueryCache with Observable<QueryKey> {
           observer.fetch();
         }
       }
-    }
-  }
-
-  /// Triggers a refetch on the first active, enabled observer for [queryKey].
-  ///
-  /// Returns `true` if a refetch was triggered, or `false` if no active enabled
-  /// observer is attached to [queryKey].
-  bool refetchQuery(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return false;
-    if (_activeSimulations.containsKey(queryKey)) {
-      _restoreSimulation(queryKey, cacheMap);
-    }
-    final refreshedMap = _queriesCacheMap[queryKey];
-    if (refreshedMap == null) return false;
-    for (final observer in refreshedMap.observers) {
-      if (!observer.isDisposed && observer.enabled) {
-        observer.refetch();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// Marks the exact cached query identified by [queryKey] as invalidated.
-  void invalidateQuery(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return;
-    dispatch(cacheMap.query.key, DispatchAction.invalidate, null);
-  }
-
-  /// Resets the exact query identified by [queryKey] to its initial loading
-  /// state, immediately refetching if active enabled observers are subscribed.
-  void resetQuery(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return;
-    _resetActiveEntry(cacheMap, triggerFetch: cacheMap.observers.isNotEmpty);
-  }
-
-  /// Removes the exact query identified by [queryKey] when inactive, or resets
-  /// and refetches it when active observers remain subscribed.
-  void removeQuery(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return;
-    if (cacheMap.observers.isNotEmpty) {
-      _resetActiveEntry(cacheMap, triggerFetch: true);
-    } else {
-      _remove(cacheMap.query);
-    }
-  }
-
-  /// Enables or disables all active observers for [queryKey] from DevTools.
-  ///
-  /// Returns `true` if at least one observer is attached to [queryKey], or
-  /// `false` when the query is missing or inactive.
-  bool setQueryEnabled(QueryKey queryKey, bool enabled) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null || cacheMap.observers.isEmpty) return false;
-
-    _enabledOverrides[queryKey] = enabled;
-    for (final observer in List<Observer>.of(cacheMap.observers)) {
-      if (!observer.isDisposed) {
-        observer.setEnabled(enabled);
-      }
-    }
-    _recordEvent(
-      enabled
-          ? QueryCacheEventType.queryEnabled
-          : QueryCacheEventType.queryDisabled,
-      queryKey: queryKey,
-      summary: enabled ? 'Enabled via DevTools' : 'Disabled via DevTools',
-    );
-    _notifyInspectionListeners();
-    return true;
-  }
-
-  /// Toggles the enabled state of active observers for [queryKey].
-  ///
-  /// Disables the query when at least one observer is enabled, or enables all
-  /// active observers when all are disabled. Returns `false` when no active
-  /// observers are attached to [queryKey].
-  bool toggleQueryEnabled(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null || cacheMap.observers.isEmpty) return false;
-    final hasEnabled = cacheMap.observers
-        .any((observer) => !observer.isDisposed && observer.enabled);
-    return setQueryEnabled(queryKey, !hasEnabled);
-  }
-
-  /// Toggles a simulated loading state on [queryKey] for DevTools previews.
-  ///
-  /// When turned off, restores the snapshot that existed prior to simulation.
-  bool toggleSimulateLoading(QueryKey queryKey) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return false;
-
-    if (_activeSimulations[queryKey] == _SimulationKind.loading) {
-      return _restoreSimulation(queryKey, cacheMap);
-    }
-
-    _simulatedBackups.putIfAbsent(queryKey, () => cacheMap.query);
-    _activeSimulations[queryKey] = _SimulationKind.loading;
-    final simulated = cacheMap.query.copyWith(
-      status: QueryStatus.loading,
-      isFetching: true,
-      data: null,
-      dataUpdatedAt: null,
-      error: null,
-      errorUpdatedAt: null,
-      isInvalidated: false,
-      isRefetchError: false,
-    );
-    _queriesCacheMap[queryKey] = cacheMap.copyWith(query: simulated);
-    _recordEvent(
-      QueryCacheEventType.simulationStarted,
-      queryKey: queryKey,
-      summary: 'Simulated loading',
-    );
-    notifyObservers(scope: queryKey);
-    _notifyInspectionListeners();
-    return true;
-  }
-
-  /// Toggles a simulated error state on [queryKey] for DevTools previews.
-  ///
-  /// Returns `null` on success, or an explanatory error message if [queryKey]
-  /// uses a narrower typed exception subclass incompatible with [Exception].
-  String? toggleSimulateError(
-    QueryKey queryKey, {
-    String message = 'Simulated DevTools error',
-  }) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return 'Query is no longer in cache.';
-
-    if (_activeSimulations[queryKey] == _SimulationKind.error) {
-      _restoreSimulation(queryKey, cacheMap);
-      return null;
-    }
-
-    try {
-      final simulated = cacheMap.query.copyWith(
-        status: QueryStatus.error,
-        error: Exception(message),
-        errorUpdatedAt: clock.now(),
-        isFetching: false,
-        isInvalidated: false,
-      );
-      _simulatedBackups.putIfAbsent(queryKey, () => cacheMap.query);
-      _activeSimulations[queryKey] = _SimulationKind.error;
-      _queriesCacheMap[queryKey] = cacheMap.copyWith(query: simulated);
-      _recordEvent(
-        QueryCacheEventType.simulationStarted,
-        queryKey: queryKey,
-        summary: 'Simulated error: $message',
-        isError: true,
-      );
-      notifyObservers(scope: queryKey);
-      _notifyInspectionListeners();
-      return null;
-    } on TypeError {
-      return 'Query error type is stricter than Exception and cannot hold a simulated Exception.';
-    }
-  }
-
-  bool _restoreSimulation(QueryKey queryKey, CacheMap cacheMap) {
-    final backup = _simulatedBackups.remove(queryKey);
-    _activeSimulations.remove(queryKey);
-    if (backup == null) {
-      _notifyInspectionListeners();
-      return false;
-    }
-    _queriesCacheMap[queryKey] = cacheMap.copyWith(query: backup);
-    _recordEvent(
-      QueryCacheEventType.simulationRestored,
-      queryKey: queryKey,
-      summary: 'Restored pre-simulation state',
-    );
-    notifyObservers(scope: queryKey);
-    _notifyInspectionListeners();
-    return true;
-  }
-
-  /// Updates the cached data of [queryKey] directly from DevTools inspection UI.
-  ///
-  /// Returns `null` on success, or an error description if [data] does not match
-  /// the query's reified `TData` type.
-  String? updateQueryDataFromInspector(QueryKey queryKey, Object? data) {
-    final cacheMap = _queriesCacheMap[queryKey];
-    if (cacheMap == null) return 'Query is no longer in cache.';
-
-    try {
-      final updated = cacheMap.query.copyWith(
-        data: data,
-        status: QueryStatus.success,
-        dataUpdatedAt: clock.now(),
-        error: null,
-        isFetching: false,
-        isInvalidated: false,
-        fetchMeta: null,
-        isRefetchError: false,
-      );
-      _simulatedBackups.remove(queryKey);
-      _activeSimulations.remove(queryKey);
-      _queriesCacheMap[queryKey] = cacheMap.copyWith(query: updated);
-      _recordEvent(
-        QueryCacheEventType.queryDataUpdated,
-        queryKey: queryKey,
-        summary: 'Data edited via DevTools',
-      );
-      notifyObservers(scope: queryKey);
-      _notifyInspectionListeners();
-      return null;
-    } on TypeError {
-      final expectedType = cacheMap.query.data?.runtimeType;
-      return expectedType != null
-          ? 'Value does not match $expectedType. Provide dataDeserializer on FqueryDevtools for typed models.'
-          : 'Value does not match the query data type. Provide dataDeserializer on FqueryDevtools for typed models.';
     }
   }
 

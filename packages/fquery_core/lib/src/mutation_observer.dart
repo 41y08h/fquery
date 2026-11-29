@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:fquery_core/src/mutation.dart';
 import 'package:fquery_core/src/observer.dart';
-import 'package:fquery_core/src/query_cache.dart';
+import 'package:fquery_core/src/query_cache.dart'
+    show QueryCache, QueryCacheDevtoolsInternal;
 
 /// A [MutationObserver] manages the execution and state of a single mutation.
 ///

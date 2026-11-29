@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:fquery/devtools.dart';
 import 'package:fquery/fquery.dart';
 import 'package:fquery_devtools/src/devtools_panel.dart';
 import 'package:fquery_devtools/src/models.dart';

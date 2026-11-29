@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fquery/devtools.dart';
 import 'package:fquery/fquery.dart';
 import 'package:fquery_devtools/fquery_devtools.dart';
 

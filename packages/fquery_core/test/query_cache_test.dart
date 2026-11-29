@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:fquery_core/devtools.dart';
 import 'package:fquery_core/fquery_core.dart';
 import 'package:test/test.dart';
 

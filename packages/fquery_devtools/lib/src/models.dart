@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:fquery_core/devtools.dart';
 import 'package:fquery_core/fquery_core.dart';
 
 /// Custom serializer callback used by [FqueryDevtools] to convert arbitrary

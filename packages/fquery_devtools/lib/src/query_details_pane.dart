@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:fquery_core/devtools.dart';
 import 'package:fquery_core/fquery_core.dart';
 import 'package:fquery_devtools/src/data_tree_view.dart';
 import 'package:fquery_devtools/src/formatters.dart';

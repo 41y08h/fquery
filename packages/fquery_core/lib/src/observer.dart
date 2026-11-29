@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:fquery_core/src/query_cache.dart';
+import 'package:fquery_core/src/query_cache.dart'
+    show QueryCache, QueryCacheDevtoolsInternal;
 import 'package:fquery_core/src/query.dart';
 import 'package:fquery_core/src/retry_resolver.dart';
+
+part 'devtools/observer_devtools.dart';
 
 /// A mixin that provides observer pattern functionality.
 ///
@@ -197,8 +200,7 @@ abstract class Observer<TData, TError extends Exception,
     retryDelay = options.retryDelay ?? cache.defaultQueryOptions.retryDelay;
   }
 
-  /// Updates [enabled] from DevTools cache inspection controls.
-  void setEnabled(bool nextEnabled) {}
+  void _cancelFetchesFromDevtools() {}
 
   /// Callback for when the query cache is updated.
   ///
@@ -407,19 +409,9 @@ class QueryObserver<TData, TError extends Exception>
   }
 
   @override
-  void setEnabled(bool nextEnabled) {
-    if (isDisposed || enabled == nextEnabled) return;
-    enabled = nextEnabled;
-    if (enabled) {
-      if (refetchInterval != null) {
-        _scheduleRefetch();
-      }
-      initialize();
-    } else {
-      _resolver.cancel();
-      _cancelRefetch();
-    }
-    notifyObservers();
+  void _cancelFetchesFromDevtools() {
+    _resolver.cancel();
+    _cancelRefetch();
   }
 
   @override
@@ -678,19 +670,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
   }
 
   @override
-  void setEnabled(bool nextEnabled) {
-    if (isDisposed || enabled == nextEnabled) return;
-    enabled = nextEnabled;
-    if (enabled) {
-      if (refetchInterval != null) {
-        _scheduleRefetch();
-      }
-      initialize();
-    } else {
-      _cancelActiveFetches();
-    }
-    notifyObservers();
-  }
+  void _cancelFetchesFromDevtools() => _cancelActiveFetches();
 
   /// Fetches the next page using the [getNextPageParam] function.
   void fetchNextPage() {
