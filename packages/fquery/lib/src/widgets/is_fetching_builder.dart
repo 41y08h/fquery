@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:fquery/src/widgets/cache_provider.dart';
+import 'package:fquery/src/widgets/safe_set_state.dart';
 import 'package:fquery_core/fquery_core.dart';
 
 /// Builder widget that provides the number of active fetches across all queries.
@@ -14,7 +15,8 @@ class IsFetchingBuilder extends StatefulWidget {
   State<IsFetchingBuilder> createState() => _IsFetchingBuilderState();
 }
 
-class _IsFetchingBuilderState extends State<IsFetchingBuilder> {
+class _IsFetchingBuilderState extends State<IsFetchingBuilder>
+    with SafeSetStateMixin {
   late final QueryCache cache;
   bool initialized = false;
 
@@ -26,9 +28,7 @@ class _IsFetchingBuilderState extends State<IsFetchingBuilder> {
     initialized = true;
 
     cache = CacheProvider.get(context)
-      ..subscribe(hashCode, () {
-        setState(() {});
-      });
+      ..subscribe(hashCode, () => safeSetState());
   }
 
   @override

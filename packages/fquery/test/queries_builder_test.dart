@@ -110,5 +110,58 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+        'safely notifies IsFetchingBuilder when a fetching query is removed on didUpdateWidget',
+        (tester) async {
+      final c1 = Completer<String>();
+      final c2 = Completer<String>();
+
+      Widget buildWidget(bool includeSecond) {
+        return CacheProvider(
+          cache: cache,
+          child: Column(
+            textDirection: TextDirection.ltr,
+            children: [
+              IsFetchingBuilder(
+                builder: (context, count) =>
+                    Text('fetching: $count', textDirection: TextDirection.ltr),
+              ),
+              QueriesBuilder<String, Exception>(
+                options: [
+                  QueryOptions<String, Exception>(
+                    queryKey: QueryKey(['q-keep']),
+                    queryFn: () => c1.future,
+                  ),
+                  if (includeSecond)
+                    QueryOptions<String, Exception>(
+                      queryKey: QueryKey(['q-drop']),
+                      queryFn: () => c2.future,
+                    ),
+                ],
+                builder: (context, queries) => Text(
+                  'len: ${queries.length}',
+                  textDirection: TextDirection.ltr,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildWidget(true));
+      await tester.pump();
+      expect(find.text('fetching: 2'), findsOneWidget);
+
+      await tester.pumpWidget(buildWidget(false));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('fetching: 1'), findsOneWidget);
+      expect(find.text('len: 1'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 50));
+    });
   });
 }

@@ -526,6 +526,44 @@ void main() {
         expect(observer.enabled, isTrue);
         observer.dispose();
       });
+
+      test('disposing InfiniteQueryObserver resets isFetching and ignores post-dispose calls',
+          () {
+        fakeAsync((async) {
+          final cache = QueryCache();
+          var fetchCount = 0;
+
+          final observer = InfiniteQueryObserver<String, Exception, int>(
+            cache: cache,
+            queryKey: QueryKey(['infinite-dispose-guard']),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage, allPages, lastParam, allParams) =>
+                lastParam + 1,
+            queryFn: (page) async {
+              fetchCount++;
+              await Future.delayed(const Duration(milliseconds: 50));
+              return 'page-$page';
+            },
+          );
+
+          observer.initialize();
+          async.flushMicrotasks();
+          expect(observer.query.isFetching, isTrue);
+          expect(cache.isFetching, equals(1));
+
+          observer.dispose();
+          expect(observer.query.isFetching, isFalse);
+          expect(cache.isFetching, equals(0));
+
+          observer.initialize();
+          observer.refetch();
+          observer.fetchNextPage();
+          observer.fetchPreviousPage();
+          async.elapse(const Duration(milliseconds: 100));
+
+          expect(fetchCount, equals(1));
+        });
+      });
     });
   });
 }

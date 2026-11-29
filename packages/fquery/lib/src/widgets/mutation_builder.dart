@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:fquery_core/fquery_core.dart';
 import 'cache_provider.dart';
+import 'safe_set_state.dart';
 
 /// Builder widget for mutations
 class MutationBuilder<TData, TError extends Exception, TVariables, TContext>
@@ -43,7 +44,8 @@ class MutationBuilder<TData, TError extends Exception, TVariables, TContext>
 
 class _MutationBuilderState<TData, TError extends Exception, TVariables,
         TContext>
-    extends State<MutationBuilder<TData, TError, TVariables, TContext>> {
+    extends State<MutationBuilder<TData, TError, TVariables, TContext>>
+    with SafeSetStateMixin {
   late final QueryCache cache;
   late final MutationObserver<TData, TError, TVariables, TContext> observer;
   bool initialized = false;
@@ -66,9 +68,7 @@ class _MutationBuilderState<TData, TError extends Exception, TVariables,
         onError: widget.onError,
         onSettled: widget.onSettled,
       ),
-    )..subscribe(hashCode, () {
-        setState(() {});
-      });
+    )..subscribe(hashCode, () => safeSetState());
   }
 
   @override

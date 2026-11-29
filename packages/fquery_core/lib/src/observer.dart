@@ -333,7 +333,7 @@ class QueryObserver<TData, TError extends Exception>
   @override
   void initialize() {
     // Initiate query on mount
-    if (enabled == false) return;
+    if (isDisposed || !enabled) return;
     final isRefetching = !query.isLoading;
     final isInvalidated = query.isInvalidated;
 
@@ -364,6 +364,8 @@ class QueryObserver<TData, TError extends Exception>
     // Changes for side effects:
     // [enabled]
     // [refetchInterval]
+
+    if (isDisposed) return;
 
     final previousEnabled = enabled;
     final previousInterval = refetchInterval;
@@ -399,7 +401,7 @@ class QueryObserver<TData, TError extends Exception>
 
   @override
   Future<void> fetch() async {
-    if (!enabled || query.isFetching) {
+    if (!enabled || isDisposed || query.isFetching) {
       return;
     }
 
@@ -415,10 +417,12 @@ class QueryObserver<TData, TError extends Exception>
       retryCount: retryCount,
       retryDelay: retryDelay,
       onResolve: (data) {
+        if (isDisposed) return;
         cache.dispatch(query.key, DispatchAction.success, data);
         actionFlag = DispatchAction.success;
       },
       onError: (error) {
+        if (isDisposed) return;
         final action =
             isRefetching ? DispatchAction.refetchError : DispatchAction.error;
         cache.dispatch(query.key, action, error);
@@ -435,13 +439,14 @@ class QueryObserver<TData, TError extends Exception>
       DispatchAction.success,
       DispatchAction.error,
     ];
-    if (scheduleRefetchActions.contains(actionFlag)) {
+    if (scheduleRefetchActions.contains(actionFlag) && !isDisposed) {
       _scheduleRefetch();
     }
   }
 
   @override
   void _onQueryCacheNotification() {
+    if (isDisposed) return;
     notifyObservers();
     if (query.isInvalidated) {
       fetch();
@@ -570,7 +575,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
   @override
   void initialize() {
     // Initiate query on mount
-    if (enabled == false) return;
+    if (isDisposed || !enabled) return;
     final isRefetching = !query.isLoading;
     final isInvalidated = query.isInvalidated;
 
@@ -605,6 +610,8 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
 
   @override
   void updateOptions(InfiniteQueryOptions<TData, TError, TPageParam> options) {
+    if (isDisposed) return;
+
     final previousEnabled = enabled;
     final previousInterval = refetchInterval;
 
@@ -640,6 +647,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
 
   /// Fetches the next page using the [getNextPageParam] function.
   void fetchNextPage() {
+    if (isDisposed) return;
     final data = query.data;
     if (data == null) return;
 
@@ -664,6 +672,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
 
   /// Fetches the previous page using the [getPreviousPageParam] function.
   void fetchPreviousPage() {
+    if (isDisposed) return;
     final data = query.data;
     if (data == null) return;
 
@@ -689,7 +698,7 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
   /// Used to refetch query, it fetches all the pages sequentially.
   @override
   void refetch() async {
-    if (!enabled || query.isFetching) {
+    if (!enabled || isDisposed || query.isFetching) {
       return;
     }
 
@@ -749,7 +758,6 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         },
         onCancel: () {
           isCancelled = true;
-          if (isDisposed) return;
           cache.dispatch(query.key, DispatchAction.cancelFetch, null);
         },
       );
@@ -816,7 +824,6 @@ class InfiniteQueryObserver<TData, TError extends Exception, TPageParam>
         actionFlag = DispatchAction.error;
       },
       onCancel: () {
-        if (isDisposed) return;
         cache.dispatch(query.key, DispatchAction.cancelFetch, null);
         actionFlag = DispatchAction.cancelFetch;
       },

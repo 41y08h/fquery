@@ -184,5 +184,69 @@ void main() {
 
       expect(cache.queries.containsKey(key), isFalse);
     });
+
+    testWidgets(
+        'does not throw when a fetching QueryBuilder unmounts alongside another shared QueryBuilder',
+        (tester) async {
+      final key = QueryKey<String, Exception>(['shared-unmount']);
+
+      Widget buildTree({required bool includeFirst}) {
+        return CacheProvider(
+          cache: cache,
+          child: Column(
+            textDirection: TextDirection.ltr,
+            children: [
+              if (includeFirst)
+                KeyedSubtree(
+                  key: const ValueKey('first'),
+                  child: QueryBuilder<String, Exception>(
+                    options: QueryOptions(
+                      queryKey: key,
+                      queryFn: () async {
+                        await Future.delayed(const Duration(milliseconds: 80));
+                        return 'done';
+                      },
+                    ),
+                    builder: (context, query) => Text(
+                      'first: ${query.isFetching}',
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ),
+                ),
+              KeyedSubtree(
+                key: const ValueKey('second'),
+                child: QueryBuilder<String, Exception>(
+                  options: QueryOptions(
+                    queryKey: key,
+                    queryFn: () async {
+                      await Future.delayed(const Duration(milliseconds: 80));
+                      return 'done';
+                    },
+                  ),
+                  builder: (context, query) => Text(
+                    'second: ${query.isFetching}',
+                    textDirection: TextDirection.ltr,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildTree(includeFirst: true));
+      expect(cache.isFetching, 1);
+      expect(find.text('second: true'), findsOneWidget);
+
+      // Unmount the first QueryBuilder (which owns the active resolver)
+      await tester.pumpWidget(buildTree(includeFirst: false));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('second: false'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
   });
 }

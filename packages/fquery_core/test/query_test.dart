@@ -572,6 +572,41 @@ void main() {
         expect(observer.enabled, isTrue);
         observer.dispose();
       });
+
+      test('disposed observer ignores initialize, updateOptions, and async completion',
+          () {
+        fakeAsync((async) {
+          final cache = QueryCache();
+          var fetchCount = 0;
+
+          final observer = QueryObserver<String, Exception>(
+            cache: cache,
+            queryKey: QueryKey(['disposed-guard']),
+            queryFn: () async {
+              fetchCount++;
+              await Future.delayed(const Duration(milliseconds: 50));
+              return 'late-data';
+            },
+          );
+
+          observer.dispose();
+          observer.initialize();
+          observer.fetch();
+          observer.updateOptions(
+            QueryOptions(
+              queryKey: observer.queryKey,
+              queryFn: observer.queryFn,
+              enabled: true,
+              refetchInterval: const Duration(milliseconds: 50),
+            ),
+          );
+          async.elapse(const Duration(milliseconds: 200));
+
+          expect(fetchCount, equals(0));
+          expect(observer.query.data, isNull);
+          expect(observer.query.isFetching, isFalse);
+        });
+      });
     });
   });
 }

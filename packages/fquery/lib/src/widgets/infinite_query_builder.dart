@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:fquery/src/widgets/cache_provider.dart';
+import 'package:fquery/src/widgets/safe_set_state.dart';
 import 'package:fquery_core/fquery_core.dart';
 
 /// Builder widget for infinite queries
@@ -20,7 +21,8 @@ class InfiniteQueryBuilder<TData, TError extends Exception, TPageParam>
 }
 
 class _InfiniteQueryBuilderState<TData, TError extends Exception, TPageParam>
-    extends State<InfiniteQueryBuilder<TData, TError, TPageParam>> {
+    extends State<InfiniteQueryBuilder<TData, TError, TPageParam>>
+    with SafeSetStateMixin {
   late final QueryCache cache;
   late final InfiniteQueryObserver<TData, TError, TPageParam> observer;
   bool initialized = false;
@@ -49,11 +51,7 @@ class _InfiniteQueryBuilderState<TData, TError extends Exception, TPageParam>
       getPreviousPageParam: widget.options.getPreviousPageParam,
       maxPages: widget.options.maxPages,
     )
-      ..subscribe(hashCode, () {
-        if (mounted) {
-          setState(() {});
-        }
-      })
+      ..subscribe(hashCode, () => safeSetState())
       ..initialize();
   }
 

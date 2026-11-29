@@ -82,5 +82,58 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
     });
+
+    testWidgets(
+        'clears isFetching and does not throw when fetching InfiniteQueryBuilder unmounts alongside shared observers',
+        (tester) async {
+      final key = QueryKey<InfiniteQueryData<String, int>, Exception>(
+        ['infinite-shared-unmount'],
+      );
+
+      Widget buildTree({required bool includeFirst}) {
+        return CacheProvider(
+          cache: cache,
+          child: Column(
+            textDirection: TextDirection.ltr,
+            children: [
+              IsFetchingBuilder(
+                builder: (context, count) =>
+                    Text('fetching: $count', textDirection: TextDirection.ltr),
+              ),
+              if (includeFirst)
+                InfiniteQueryBuilder<String, Exception, int>(
+                  InfiniteQueryOptions(
+                    queryKey: key,
+                    queryFn: (page) async {
+                      await Future.delayed(const Duration(milliseconds: 80));
+                      return 'Page $page';
+                    },
+                    initialPageParam: 1,
+                    getNextPageParam: (lastPage, allPages, lastParam, allParams) =>
+                        null,
+                  ),
+                  builder: (context, query) => Text(
+                    'first: ${query.isFetching}',
+                    textDirection: TextDirection.ltr,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildTree(includeFirst: true));
+      await tester.pump();
+      expect(find.text('fetching: 1'), findsOneWidget);
+
+      await tester.pumpWidget(buildTree(includeFirst: false));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('fetching: 0'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
   });
 }

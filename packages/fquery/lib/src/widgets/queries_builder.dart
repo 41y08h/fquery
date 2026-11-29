@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:fquery_core/fquery_core.dart';
 import 'cache_provider.dart';
+import 'safe_set_state.dart';
 
 /// Builder widget for multiple queries
 class QueriesBuilder<TData, TError extends Exception> extends StatefulWidget {
@@ -22,7 +23,7 @@ class QueriesBuilder<TData, TError extends Exception> extends StatefulWidget {
 }
 
 class _QueriesBuilderState<TData, TError extends Exception>
-    extends State<QueriesBuilder<TData, TError>> {
+    extends State<QueriesBuilder<TData, TError>> with SafeSetStateMixin {
   late final QueryCache cache;
   late final QueriesObserver<TData, TError> observer;
   bool initialized = false;
@@ -37,9 +38,7 @@ class _QueriesBuilderState<TData, TError extends Exception>
 
     observer = QueriesObserver<TData, TError>(cache: cache);
     observer.setOptions(widget.options);
-    observer.subscribe(hashCode, () {
-      setState(() {});
-    });
+    observer.subscribe(hashCode, () => safeSetState());
   }
 
   @override
