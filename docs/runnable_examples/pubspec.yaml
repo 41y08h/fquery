@@ -1,0 +1,22 @@
+name: fquery_runnable_examples
+description: Standalone copy-and-run Flutter examples verified for fquery docs.
+publish_to: "none"
+version: 1.0.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_hooks: ^0.21.2
+  fquery:
+    path: ../../packages/fquery
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^5.1.1
+
+flutter:
+  uses-material-design: true

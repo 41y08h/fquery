@@ -1,0 +1,9 @@
+{
+  "name": "fquery_live_demos",
+  "short_name": "fquery",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#0284c7",
+  "description": "Interactive Flutter demos for fquery"
+}

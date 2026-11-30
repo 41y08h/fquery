@@ -33,3 +33,25 @@ final o2 = QueryObserver(
 
 // If o1 and o2 are disposed, the query will be retained for 10 minutes.
 ```
+
+## Try It Live
+
+Mount and unmount **Observer A (4s)** and **Observer B (8s)** in the live Flutter app to watch longest-duration retention and GC timer cancellation when re-mounting before expiry:
+
+<FlutterLiveDemo
+  demo="gc"
+  title="Reference-Counted Garbage Collection"
+  subtitle="Longest subscribed observer cacheDuration wins; re-mounting before expiry cancels GC."
+  badge="Code + Live App"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/gc_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/gc_builder.dart
+
+</template>
+</FlutterLiveDemo>

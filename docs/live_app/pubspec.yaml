@@ -1,0 +1,27 @@
+name: fquery_live_demos
+description: Embedded Flutter Web live demos for the fquery documentation site.
+publish_to: "none"
+version: 1.0.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_hooks: ^0.21.2
+  fquery:
+    path: ../../packages/fquery
+  fquery_core:
+    path: ../../packages/fquery_core
+  fquery_devtools:
+    path: ../../packages/fquery_devtools
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  lints: ^5.1.1
+
+flutter:
+  uses-material-design: true

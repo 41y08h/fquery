@@ -79,3 +79,25 @@ To return a mutation to its initial `idle` state, call `reset()`:
 mutation.reset();
 print(mutation.mutation.isIdle); // true
 ```
+
+## Try It Live
+
+Submit or toggle a todo item and watch `onMutate`, `mutationFn`, `onSuccess` / `onError`, and `onSettled` run inside the real Flutter app alongside the code:
+
+<FlutterLiveDemo
+  demo="optimistic"
+  title="Mutation Lifecycle & Optimistic Rollback"
+  subtitle="Test mutateAsync, useMutation, and automatic snapshot rollback."
+  badge="Code + Live App"
+>
+<template #builder>
+
+<<< @/runnable_examples/lib/optimistic_builder.dart
+
+</template>
+<template #hook>
+
+<<< @/runnable_examples/lib/optimistic_hooks.dart
+
+</template>
+</FlutterLiveDemo>

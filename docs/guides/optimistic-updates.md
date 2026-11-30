@@ -55,3 +55,25 @@ final addTodoMutation = MutationObserver<Todo, Exception, String, List<Todo>>(
   ),
 );
 ```
+
+## Try It Live
+
+Add or toggle todos in the live Flutter app on the right, then switch on **Fail next write** to watch `onMutate` snapshot and `onError` automatic rollback:
+
+<FlutterLiveDemo
+  demo="optimistic"
+  title="Optimistic Mutations & Rollback"
+  subtitle="Uses onMutate snapshot + onError cache restoration + onSettled invalidation."
+  badge="Code + Live App"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/optimistic_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/optimistic_builder.dart
+
+</template>
+</FlutterLiveDemo>

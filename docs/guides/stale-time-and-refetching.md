@@ -58,3 +58,25 @@ observer.updateOptions(
   ),
 );
 ```
+
+## Try It Live
+
+Toggle `staleDuration`, unmount/re-mount the screen while fresh or stale, or simulate a background refresh error (`isRefetchError`):
+
+<FlutterLiveDemo
+  demo="stale"
+  title="Stale-While-Revalidate & isRefetchError"
+  subtitle="Watch fresh cache hits avoid network calls and stale hits revalidate silently."
+  badge="Code + Live App"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/stale_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/stale_builder.dart
+
+</template>
+</FlutterLiveDemo>

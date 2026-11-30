@@ -9,8 +9,10 @@ on:
       - 'docs/**'
       - 'packages/fquery/lib/**'
       - 'packages/fquery_core/lib/**'
+      - 'packages/fquery_devtools/lib/**'
       - 'packages/fquery/pubspec.yaml'
       - 'packages/fquery_core/pubspec.yaml'
+      - 'packages/fquery_devtools/pubspec.yaml'
       - '.github/workflows/deploy-docs.yml'
   workflow_dispatch:
 

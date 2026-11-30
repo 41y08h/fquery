@@ -43,3 +43,25 @@ When cancelled:
 - `RetryResolver` immediately halts its retry loop.
 - Any pending delay timer is cancelled.
 - The cache transitions via `DispatchAction.cancelFetch`, preventing lingering or stale responses from overwriting newer data.
+
+## Try It Live
+
+Trigger transient failures in the live Flutter app and toggle **Observer enabled** mid-retry to watch `RetryResolver` abort safely:
+
+<FlutterLiveDemo
+  demo="retry"
+  title="RetryResolver & Mid-Flight Cancellation"
+  subtitle="Retries temporary errors automatically and cancels pending backoff timers when disabled."
+  badge="Code + Live App"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/retry_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/retry_builder.dart
+
+</template>
+</FlutterLiveDemo>

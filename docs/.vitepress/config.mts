@@ -16,6 +16,7 @@ const guideSidebar = [
     items: [
       { text: 'Introduction', link: '/introduction' },
       { text: 'Installation & Quickstart', link: '/getting-started' },
+      { text: 'Live Demos', link: '/demos' },
       { text: 'Flutter Widgets & Hooks', link: '/flutter/overview' },
     ],
   },
@@ -59,6 +60,7 @@ export default withMermaid(
     themeConfig: {
       nav: [
         { text: 'Guide', link: '/getting-started' },
+        { text: 'Live Demos', link: '/demos' },
         { text: 'Core Concepts', link: '/core-concepts/query-cache' },
         { text: 'Flutter Integration', link: '/flutter/overview' },
         { text: 'Deep Dives', link: '/guides/caching-and-gc' },

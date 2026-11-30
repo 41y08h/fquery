@@ -19,3 +19,6 @@ docs/api/
 docs/.vitepress/api-sidebar.json
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+docs/public/live-app/
+docs/live_app/pubspec.lock
+docs/runnable_examples/pubspec.lock

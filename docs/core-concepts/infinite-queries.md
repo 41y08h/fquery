@@ -73,3 +73,25 @@ if (query.isRefetchError) {
 ```
 
 `isRefetchError` resets back to `false` once a subsequent fetch or refetch completes successfully.
+
+## Try It Live
+
+Test bidirectional forward/backward pagination from Page 5, watch `maxPages: 3` drop older pages, and run sequential refetches in the live Flutter app:
+
+<FlutterLiveDemo
+  demo="infinite"
+  title="Bidirectional Infinite Query (maxPages: 3)"
+  subtitle="Load Page 4 backward or Page 6/7 forward and inspect loaded pages in memory."
+  badge="Code + Live App"
+>
+<template #builder>
+
+<<< @/runnable_examples/lib/infinite_builder.dart
+
+</template>
+<template #hook>
+
+<<< @/runnable_examples/lib/infinite_hooks.dart
+
+</template>
+</FlutterLiveDemo>
