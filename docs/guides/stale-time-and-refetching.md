@@ -5,6 +5,28 @@ Understanding the distinction between **stale data** and **cached data** is esse
 - **`cacheDuration`**: How long inactive data stays in memory before being garbage collected.
 - **`staleDuration`**: How long data is considered "fresh" before an observer treats it as "stale" and eligible for a background refetch.
 
+## Try It Live
+
+Toggle `staleDuration`, unmount/re-mount the screen while fresh or stale, or simulate a background refresh error (`isRefetchError`):
+
+<FlutterLiveDemo
+  demo="stale"
+  title="Stale-While-Revalidate & isRefetchError"
+  subtitle="Watch fresh cache hits avoid network calls and stale hits revalidate silently."
+  badge="Live App + Runnable Code"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/stale_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/stale_builder.dart
+
+</template>
+</FlutterLiveDemo>
+
 ## Fresh vs Stale
 
 When a query resolves successfully, its `dataUpdatedAt` timestamp is recorded.
@@ -58,25 +80,3 @@ observer.updateOptions(
   ),
 );
 ```
-
-## Try It Live
-
-Toggle `staleDuration`, unmount/re-mount the screen while fresh or stale, or simulate a background refresh error (`isRefetchError`):
-
-<FlutterLiveDemo
-  demo="stale"
-  title="Stale-While-Revalidate & isRefetchError"
-  subtitle="Watch fresh cache hits avoid network calls and stale hits revalidate silently."
-  badge="Code + Live App"
->
-<template #hook>
-
-<<< @/runnable_examples/lib/stale_hooks.dart
-
-</template>
-<template #builder>
-
-<<< @/runnable_examples/lib/stale_builder.dart
-
-</template>
-</FlutterLiveDemo>

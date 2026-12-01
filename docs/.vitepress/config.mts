@@ -59,11 +59,7 @@ export default withMermaid(
     cleanUrls: true,
     themeConfig: {
       nav: [
-        { text: 'Guide', link: '/getting-started' },
-        { text: 'Live Demos', link: '/demos' },
-        { text: 'Core Concepts', link: '/core-concepts/query-cache' },
-        { text: 'Flutter Integration', link: '/flutter/overview' },
-        { text: 'Deep Dives', link: '/guides/caching-and-gc' },
+        { text: 'Docs', link: '/introduction' },
         {
           text: 'API Reference',
           items: [

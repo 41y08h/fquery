@@ -2,6 +2,28 @@
 
 A `QueryObserver<TData, TError>` coordinates fetching, caching, deduplication, and refetching for a single query.
 
+## Try It Live
+
+Test both simultaneous request deduplication across sibling observers and dependent queries controlled via `enabled`:
+
+<FlutterLiveDemo
+  demo="dependent"
+  title="Request Deduplication & Dependent Queries"
+  subtitle="Share one network call across widgets or pause queries until parent data arrives."
+  badge="Live App + Runnable Code"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/dependent_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/dependent_builder.dart
+
+</template>
+</FlutterLiveDemo>
+
 ## Creating an Observer
 
 ```dart
@@ -73,25 +95,3 @@ observer.updateOptions(
 
 - When `enabled` transitions from `false` to `true`, the query automatically initializes.
 - When `enabled` transitions from `true` to `false`, in-flight fetches and scheduled interval timers are cleanly cancelled.
-
-## Try It Live
-
-Test both simultaneous request deduplication across sibling observers and dependent queries controlled via `enabled`:
-
-<FlutterLiveDemo
-  demo="dependent"
-  title="Request Deduplication & Dependent Queries"
-  subtitle="Share one network call across widgets or pause queries until parent data arrives."
-  badge="Code + Live App"
->
-<template #hook>
-
-<<< @/runnable_examples/lib/dependent_hooks.dart
-
-</template>
-<template #builder>
-
-<<< @/runnable_examples/lib/dependent_builder.dart
-
-</template>
-</FlutterLiveDemo>

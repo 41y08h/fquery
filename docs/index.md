@@ -8,14 +8,8 @@ hero:
       text: Installation →
       link: /getting-started
     - theme: alt
-      text: Live Demos ⚡
-      link: /demos
-    - theme: alt
       text: Why fquery?
       link: /introduction
-    - theme: alt
-      text: GitHub ⭐
-      link: https://github.com/41y08h/fquery
 
 features:
   - icon: ⚡
@@ -65,6 +59,32 @@ features:
   <a href="https://discord.gg/udhkduc9sQ" target="_blank">
     <img src="https://img.shields.io/badge/Discord-Join%20Chat-5865F2?logo=discord&logoColor=white" alt="Discord Server" />
   </a>
+</div>
+
+## Try It Live
+
+Test `fquery` right here in the live Flutter app or switch tabs to copy the complete runnable code — mount/unmount while fresh vs stale, invalidate manually, or open the built-in `FqueryDevtools` badge:
+
+<FlutterLiveDemo
+  demo="stale"
+  title="Stale-While-Revalidate in Action"
+  subtitle="Toggle staleDuration, unmount/remount the screen, or simulate a background refresh error."
+  badge="Live App + Runnable Code"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/stale_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/stale_builder.dart
+
+</template>
+</FlutterLiveDemo>
+
+<div style="text-align: right; margin-top: -0.5rem; margin-bottom: 1.5rem;">
+  <a :href="withBase('/demos')">Open the full Interactive Playground (6 live Flutter demos + code) →</a>
 </div>
 
 ## How It Works: See It in Action
@@ -156,32 +176,6 @@ class TodosPage extends HookWidget {
 ```
 
 :::
-
-### Try It Live
-
-Read the real Dart code side-by-side with a live running Flutter Web app — test mounting/unmounting while fresh vs stale, invalidating queries, or opening the built-in `FqueryDevtools` badge:
-
-<FlutterLiveDemo
-  demo="stale"
-  title="Stale-While-Revalidate in Action"
-  subtitle="Toggle staleDuration, unmount/remount the screen, or simulate a background refresh error."
-  badge="Live Flutter App + Code"
->
-<template #hook>
-
-<<< @/runnable_examples/lib/stale_hooks.dart
-
-</template>
-<template #builder>
-
-<<< @/runnable_examples/lib/stale_builder.dart
-
-</template>
-</FlutterLiveDemo>
-
-<div style="text-align: right; margin-top: -0.5rem; margin-bottom: 1.5rem;">
-  <a :href="withBase('/demos')">Open the full Interactive Playground (6 live Flutter demos + code) →</a>
-</div>
 
 <div id="why-fquery"></div>
 
@@ -286,7 +280,6 @@ import { withBase } from 'vitepress'
 
 <div style="display: flex; gap: 1rem; justify-content: center; margin: 3rem 0; flex-wrap: wrap;">
   <a :href="withBase('/getting-started')" class="VPButton medium brand" style="text-decoration: none">Get Started in 5 Minutes →</a>
-  <a :href="withBase('/demos')" class="VPButton medium alt" style="text-decoration: none">Try Live Demos ⚡</a>
   <a :href="withBase('/core-concepts/query-cache')" class="VPButton medium alt" style="text-decoration: none">Explore Core Concepts</a>
   <a :href="withBase('/api/')" class="VPButton medium alt" style="text-decoration: none">API Reference</a>
 </div>

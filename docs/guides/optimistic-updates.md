@@ -4,6 +4,28 @@ Optimistic UI updates immediately render the expected result of a mutation befor
 
 If the mutation succeeds, the server's definitive response updates the cache. If the mutation fails, the application smoothly rolls back to the previous snapshot.
 
+## Try It Live
+
+Add or toggle todos in the live Flutter app, then switch on **Fail next write** to watch `onMutate` snapshot and `onError` automatic rollback:
+
+<FlutterLiveDemo
+  demo="optimistic"
+  title="Optimistic Mutations & Rollback"
+  subtitle="Uses onMutate snapshot + onError cache restoration + onSettled invalidation."
+  badge="Live App + Runnable Code"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/optimistic_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/optimistic_builder.dart
+
+</template>
+</FlutterLiveDemo>
+
 ## The Optimistic Update Pattern
 
 In `fquery_core`, optimistic updates are handled in four steps using `MutationObserver`:
@@ -55,25 +77,3 @@ final addTodoMutation = MutationObserver<Todo, Exception, String, List<Todo>>(
   ),
 );
 ```
-
-## Try It Live
-
-Add or toggle todos in the live Flutter app on the right, then switch on **Fail next write** to watch `onMutate` snapshot and `onError` automatic rollback:
-
-<FlutterLiveDemo
-  demo="optimistic"
-  title="Optimistic Mutations & Rollback"
-  subtitle="Uses onMutate snapshot + onError cache restoration + onSettled invalidation."
-  badge="Code + Live App"
->
-<template #hook>
-
-<<< @/runnable_examples/lib/optimistic_hooks.dart
-
-</template>
-<template #builder>
-
-<<< @/runnable_examples/lib/optimistic_builder.dart
-
-</template>
-</FlutterLiveDemo>

@@ -2,6 +2,28 @@
 
 Welcome to **fquery** — the asynchronous state management and caching library for Flutter and Dart.
 
+## Try It Live
+
+Try `useQuery` and `QueryBuilder` in the live Flutter demo right here or switch tabs to copy the complete runnable code — and explore every feature in the [Interactive Playground](/demos):
+
+<FlutterLiveDemo
+  demo="stale"
+  title="First Query & Stale-While-Revalidate"
+  subtitle="Unmount and re-mount the widget before and after staleDuration expires."
+  badge="Live App + Runnable Code"
+>
+<template #hook>
+
+<<< @/runnable_examples/lib/stale_hooks.dart
+
+</template>
+<template #builder>
+
+<<< @/runnable_examples/lib/stale_builder.dart
+
+</template>
+</FlutterLiveDemo>
+
 ## Installation
 
 Add `fquery` to your Flutter project:
@@ -183,25 +205,3 @@ void main() async {
 1. **Observers trigger fetches**: Attaching an observer creates/finds the entry in `QueryCache`. The observer's initialization triggers a fetch if the cached data is missing or stale.
 2. **Multiple observers share state**: If five different widgets subscribe to `QueryKey(['posts'])`, they share the exact same cached data and in-flight request deduplication.
 3. **Automated garbage collection**: When all widgets displaying a query unmount, `cacheDuration` starts ticking. If not accessed again before expiry, the query data is safely garbage-collected to keep memory lean.
-
-## Interactive Preview
-
-Try `useQuery` and `QueryBuilder` live right in your browser alongside the Dart code — or visit the [Interactive Playground](/demos) to try every feature:
-
-<FlutterLiveDemo
-  demo="stale"
-  title="First Query & Stale-While-Revalidate"
-  subtitle="Unmount and re-mount the widget before and after staleDuration expires."
-  badge="Live Flutter App"
->
-<template #hook>
-
-<<< @/runnable_examples/lib/stale_hooks.dart
-
-</template>
-<template #builder>
-
-<<< @/runnable_examples/lib/stale_builder.dart
-
-</template>
-</FlutterLiveDemo>

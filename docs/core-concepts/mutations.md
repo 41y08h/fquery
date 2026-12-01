@@ -8,6 +8,28 @@ While queries are meant for fetching data without modifying server state, **muta
 - Optimistic updates via context rollbacks.
 - Lifecycle callbacks: `onMutate`, `onSuccess`, `onError`, and `onSettled`.
 
+## Try It Live
+
+Submit or toggle a todo item and watch `onMutate`, `mutationFn`, `onSuccess` / `onError`, and `onSettled` run inside the live Flutter demo, or switch tabs to copy the runnable code:
+
+<FlutterLiveDemo
+  demo="optimistic"
+  title="Mutation Lifecycle & Optimistic Rollback"
+  subtitle="Test mutateAsync, useMutation, and automatic snapshot rollback."
+  badge="Live App + Runnable Code"
+>
+<template #builder>
+
+<<< @/runnable_examples/lib/optimistic_builder.dart
+
+</template>
+<template #hook>
+
+<<< @/runnable_examples/lib/optimistic_hooks.dart
+
+</template>
+</FlutterLiveDemo>
+
 ## Defining a Mutation
 
 ```dart
@@ -79,25 +101,3 @@ To return a mutation to its initial `idle` state, call `reset()`:
 mutation.reset();
 print(mutation.mutation.isIdle); // true
 ```
-
-## Try It Live
-
-Submit or toggle a todo item and watch `onMutate`, `mutationFn`, `onSuccess` / `onError`, and `onSettled` run inside the real Flutter app alongside the code:
-
-<FlutterLiveDemo
-  demo="optimistic"
-  title="Mutation Lifecycle & Optimistic Rollback"
-  subtitle="Test mutateAsync, useMutation, and automatic snapshot rollback."
-  badge="Code + Live App"
->
-<template #builder>
-
-<<< @/runnable_examples/lib/optimistic_builder.dart
-
-</template>
-<template #hook>
-
-<<< @/runnable_examples/lib/optimistic_hooks.dart
-
-</template>
-</FlutterLiveDemo>
