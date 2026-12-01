@@ -1,3 +1,7 @@
+---
+description: "Synchronize client cache after server changes using invalidateQueries prefix matching or instant in-memory setQueryData updates."
+---
+
 # Invalidation & Manual Updates
 
 When state changes on the server (e.g. through a mutation or a server push event), you need to synchronize your client cache. `fquery_core` provides two strategies:

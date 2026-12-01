@@ -1,3 +1,7 @@
+---
+description: "Fetch and observe dynamic lists of queries in parallel through a single aggregated subscription using QueriesObserver."
+---
+
 # Parallel Queries (QueriesObserver)
 
 When an application needs to fetch multiple queries in parallel whose quantity or keys vary dynamically (e.g. fetching details for an arbitrary list of item IDs), `QueriesObserver` provides an aggregated observer.

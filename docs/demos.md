@@ -1,3 +1,7 @@
+---
+description: "Interactive Flutter Web playground for fquery: run stale-while-revalidate, optimistic updates, dependent queries, pagination, GC, and retry demos with DevTools."
+---
+
 # Interactive Playground
 
 Run **real Flutter + `fquery` widgets** in your browser and copy complete, self-contained `main.dart` apps to run locally. Tap the floating **`fquery` badge** inside the live demo anytime to open DevTools.

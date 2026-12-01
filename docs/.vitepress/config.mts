@@ -51,12 +51,109 @@ const guideSidebar = [
   },
 ]
 
+const isGhPages = Boolean(process.env.GITHUB_PAGES || process.env.GITHUB_ACTIONS)
+const base = isGhPages ? '/fquery/' : '/'
+const SITE_ORIGIN = (process.env.SITE_URL || 'https://41y08h.github.io').replace(/\/+$/, '')
+const CANONICAL_SITE_URL = `${SITE_ORIGIN}/fquery/`
+const DEFAULT_DESCRIPTION =
+  'Effortless, powerful async state management, caching, mutations, and pagination for Flutter & Dart.'
+const OG_IMAGE_URL = `${CANONICAL_SITE_URL}og-image.png`
+
 export default withMermaid(
   defineConfig({
+    lang: 'en-US',
     title: 'fquery',
-    description: 'Effortless, powerful async state management and caching for Flutter & Dart',
-    base: (process.env.GITHUB_PAGES || process.env.GITHUB_ACTIONS) ? '/fquery/' : '/',
+    titleTemplate: ':title — fquery',
+    description: DEFAULT_DESCRIPTION,
+    base,
     cleanUrls: true,
+    lastUpdated: true,
+    sitemap: {
+      hostname: CANONICAL_SITE_URL,
+      transformItems(items) {
+        return items.filter((item) => !item.url.startsWith('live-app'))
+      },
+    },
+    head: [
+      ['meta', { name: 'theme-color', content: '#131a3a' }],
+      ['meta', { name: 'color-scheme', content: 'light dark' }],
+      ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }],
+      ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${base}favicon-32x32.png` }],
+      ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${base}apple-touch-icon.png` }],
+      ['link', { rel: 'manifest', href: `${base}site.webmanifest` }],
+      ['meta', { property: 'og:site_name', content: 'fquery' }],
+      ['meta', { property: 'og:locale', content: 'en_US' }],
+      ['meta', { property: 'og:image', content: OG_IMAGE_URL }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:type', content: 'image/png' }],
+      [
+        'meta',
+        {
+          property: 'og:image:alt',
+          content: 'fquery — a powerful async state management solution for Flutter',
+        },
+      ],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:image', content: OG_IMAGE_URL }],
+      [
+        'meta',
+        {
+          name: 'twitter:image:alt',
+          content: 'fquery — a powerful async state management solution for Flutter',
+        },
+      ],
+    ],
+    transformPageData(pageData) {
+      if (pageData.title && pageData.title.includes('<')) {
+        pageData.title = pageData.title.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+      }
+    },
+    transformHead({ pageData, title, description }) {
+      const rel = pageData.relativePath
+      if (rel === '404.md') {
+        return [['meta', { name: 'robots', content: 'noindex, nofollow' }]]
+      }
+
+      const cleanPath = rel.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+      const canonicalUrl = `${CANONICAL_SITE_URL}${cleanPath}`
+      const pageTitle = String(pageData.frontmatter.ogTitle || title || 'fquery')
+      const pageDescription = String(
+        pageData.frontmatter.description || pageData.description || description || DEFAULT_DESCRIPTION
+      )
+      const ogType = rel === 'index.md' ? 'website' : 'article'
+
+      const headTags: any[] = [
+        ['link', { rel: 'canonical', href: canonicalUrl }],
+        ['meta', { property: 'og:type', content: ogType }],
+        ['meta', { property: 'og:url', content: canonicalUrl }],
+        ['meta', { property: 'og:title', content: pageTitle }],
+        ['meta', { property: 'og:description', content: pageDescription }],
+        ['meta', { name: 'twitter:title', content: pageTitle }],
+        ['meta', { name: 'twitter:description', content: pageDescription }],
+        ['meta', { name: 'twitter:url', content: canonicalUrl }],
+      ]
+
+      if (rel === 'index.md') {
+        headTags.push([
+          'script',
+          { type: 'application/ld+json' },
+          JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareSourceCode',
+            name: 'fquery',
+            description: pageDescription,
+            url: CANONICAL_SITE_URL,
+            codeRepository: 'https://github.com/41y08h/fquery',
+            programmingLanguage: 'Dart',
+            runtimePlatform: 'Flutter',
+            license: 'https://github.com/41y08h/fquery/blob/main/LICENSE',
+          }),
+        ])
+      }
+
+      return headTags
+    },
     themeConfig: {
       nav: [
         { text: 'Docs', link: '/introduction' },

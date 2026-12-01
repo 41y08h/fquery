@@ -1,3 +1,7 @@
+---
+description: "Coordinate fetching, request deduplication, dependent queries, and automatic refetching for a single query with QueryObserver."
+---
+
 # Query Observer
 
 A `QueryObserver<TData, TError>` coordinates fetching, caching, deduplication, and refetching for a single query.

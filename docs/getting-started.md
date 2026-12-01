@@ -1,3 +1,7 @@
+---
+description: "Install fquery in Flutter, wrap your app in CacheProvider, and try live useQuery and QueryBuilder stale-while-revalidate examples."
+---
+
 # Installation and Quickstart
 
 Welcome to **fquery** — the asynchronous state management and caching library for Flutter and Dart.

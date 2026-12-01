@@ -1,5 +1,8 @@
 ---
 layout: home
+title: "fquery — Async State Management & Caching for Flutter & Dart"
+titleTemplate: false
+description: "Effortlessly fetch, cache, and update asynchronous data in Flutter & Dart with QueryBuilder, Flutter Hooks, infinite queries, optimistic mutations, and DevTools."
 
 hero:
   tagline: "Effortlessly fetch, cache, and update asynchronous data in Flutter. As easy as instantiating a sync variable."

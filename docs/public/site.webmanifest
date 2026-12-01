@@ -1,0 +1,21 @@
+{
+  "name": "fquery Documentation",
+  "short_name": "fquery",
+  "description": "Effortless, powerful async state management and caching for Flutter & Dart",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#131a3a",
+  "theme_color": "#131a3a",
+  "icons": [
+    {
+      "src": "./favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    }
+  ]
+}

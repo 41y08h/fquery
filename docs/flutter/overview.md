@@ -1,3 +1,7 @@
+---
+description: "Integrate fquery in Flutter with CacheProvider, QueryBuilder, MutationBuilder, InfiniteQueryBuilder, and flutter_hooks (useQuery, useMutation)."
+---
+
 # Flutter Integration (`fquery`)
 
 `fquery` is the official Flutter integration for `fquery_core`. It wraps the pure Dart query cache and observers into reactive Flutter widgets and ready-to-use Flutter Hooks.

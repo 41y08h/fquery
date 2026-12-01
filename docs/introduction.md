@@ -1,3 +1,7 @@
+---
+description: "Why fquery? Declarative asynchronous state management and caching for Flutter & Dart, inspired by TanStack Query."
+---
+
 # Introduction
 
 **`fquery`** is a declarative **asynchronous state management and caching library** for Flutter and Dart, heavily inspired by [TanStack Query](https://tanstack.com/query).

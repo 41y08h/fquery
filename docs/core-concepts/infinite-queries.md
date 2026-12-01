@@ -1,3 +1,7 @@
+---
+description: "Build bidirectional pagination and infinite scroll in Flutter with InfiniteQueryObserver, next/previous page params, and maxPages capping."
+---
+
 # Infinite Queries
 
 `InfiniteQueryObserver` manages paginated data where pages are fetched sequentially, either forward (e.g. infinite scrolling) or backward (e.g. chat message histories).

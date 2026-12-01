@@ -1,3 +1,7 @@
+---
+description: "Explore QueryCache in fquery_core: centralized caching, prefix invalidation, hard resets, garbage collection, and reducer state transitions."
+---
+
 # Query Cache
 
 The `QueryCache` is the central nervous system of `fquery_core`. It stores all cached queries, tracks active observers, manages garbage collection, and applies state transitions via an internal reducer.

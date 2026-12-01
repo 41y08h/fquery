@@ -1,3 +1,7 @@
+---
+description: "Control fresh vs stale data with staleDuration and cacheDuration, silent background revalidation, and isRefetchError handling."
+---
+
 # Stale Time & Refetching
 
 Understanding the distinction between **stale data** and **cached data** is essential to mastering `fquery_core`:

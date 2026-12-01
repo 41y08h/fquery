@@ -1,3 +1,7 @@
+---
+description: "Learn how QueryKey uniquely identifies, caches, matches prefixes, and synchronizes async state across Flutter widgets and observers."
+---
+
 # Query Keys
 
 In `fquery`, a query is uniquely identified, cached, and synchronized across your application by its **`QueryKey`**.

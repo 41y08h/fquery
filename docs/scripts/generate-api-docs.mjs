@@ -490,6 +490,19 @@ function collectPackageModel(pkg) {
   return { pkg, libDom, categories, symbols, symbolMap, memberHrefToAnchor }
 }
 
+function toPlainDescription(markdown, fallback) {
+  if (!markdown) return fallback
+  const firstPara = markdown.split(/\r?\n\r?\n/)[0] || ''
+  const plain = firstPara
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[`*_>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!plain) return fallback
+  return plain.length > 160 ? `${plain.slice(0, 157).trimEnd()}...` : plain
+}
+
 function generateSymbolPage(model, sym, resolveHref) {
   const { pkg, memberHrefToAnchor } = model
   const dom = sym.dom
@@ -506,8 +519,16 @@ function generateSymbolPage(model, sym, resolveHref) {
     ...modifiers.map((m) => `<Badge type="warning" text="${m}" />`),
   ].join(' ')
 
+  const descSec = main.querySelector(':scope > section.desc.markdown')
+  const descMd = htmlToMarkdown(descSec, resolveHref)
+  const fallbackDesc = `${sym.name} ${sym.kind} in the ${pkg.name} Dart & Flutter async state management package.`
+  const metaDescription = toPlainDescription(descMd, fallbackDesc)
+
   const lines = []
   lines.push('---')
+  lines.push(`title: ${JSON.stringify(sym.name)}`)
+  lines.push(`titleTemplate: ${JSON.stringify(`:title — ${pkg.name} API`)}`)
+  lines.push(`description: ${JSON.stringify(metaDescription)}`)
   lines.push('outline: [2, 3]')
   lines.push('---')
   lines.push('')
@@ -537,8 +558,6 @@ function generateSymbolPage(model, sym, resolveHref) {
   }
 
   // Main description
-  const descSec = main.querySelector(':scope > section.desc.markdown')
-  const descMd = htmlToMarkdown(descSec, resolveHref)
   if (descMd) {
     lines.push(descMd)
     lines.push('')
@@ -680,9 +699,13 @@ function generateLibraryOverviewPage(model, resolveHref, coreSymbolNames) {
   const main = libDom.querySelector('#dartdoc-main-content')
   const descSec = main?.querySelector(':scope > section.desc.markdown')
   const descMd = htmlToMarkdown(descSec, resolveHref)
+  const metaDescription = toPlainDescription(descMd, pkg.tagline)
 
   const lines = []
   lines.push('---')
+  lines.push(`title: ${JSON.stringify(`${pkg.name} API Reference`)}`)
+  lines.push('titleTemplate: ":title — fquery"')
+  lines.push(`description: ${JSON.stringify(metaDescription)}`)
   lines.push('outline: [2, 3]')
   lines.push('---')
   lines.push('')
@@ -794,6 +817,8 @@ function generateApiLandingPage(models) {
   const coreModel = models.find((m) => m.pkg.name === 'fquery_core')
 
   return `---
+title: "API Reference"
+description: "Complete Dart & Flutter API reference for fquery and fquery_core, generated directly from package doc comments."
 outline: [2, 3]
 ---
 

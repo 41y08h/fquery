@@ -1,3 +1,7 @@
+---
+description: "Configure exponential or custom retry backoff and safe mid-flight cancellation via RetryResolver when observers disable or dispose."
+---
+
 # Retry Backoff & Cancellation
 
 Network operations can fail intermittently due to temporary outages, rate limits, or packet drops. `fquery_core` provides automatic retries and cancellation management via `RetryResolver`.

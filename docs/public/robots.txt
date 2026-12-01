@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://41y08h.github.io/fquery/sitemap.xml

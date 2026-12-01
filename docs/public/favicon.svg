@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 760" role="img" aria-label="fquery">
+  <defs>
+    <linearGradient id="slab" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb81c"/>
+      <stop offset="1" stop-color="#ff9500"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff6b0"/>
+      <stop offset=".5" stop-color="#ffe14a"/>
+      <stop offset="1" stop-color="#ffc400"/>
+    </linearGradient>
+    <polygon id="slabShape" points="558,170 558,325 545,345 625,345 625,485 340,745 340,605 375,548 316,548 316,405"/>
+  </defs>
+  <rect width="760" height="760" rx="168" fill="#131a3a"/>
+  <g transform="translate(380,380) scale(1.06) translate(-458.5,-457.5)">
+    <use href="#slabShape" transform="translate(-24,0)" fill="#e88400" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-21,0)" fill="#ee8c00" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-18,0)" fill="#f39400" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-15,0)" fill="#f79b00" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-12,0)" fill="#fa9f00" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-9,0)" fill="#fca300" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-6,0)" fill="#fda700" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" transform="translate(-3,0)" fill="#ffab00" stroke="#8a4a00" stroke-width="1.5"/>
+    <use href="#slabShape" fill="url(#slab)"/>
+    <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="none" stroke="#ffd84a" stroke-opacity=".35" stroke-width="26" stroke-linejoin="round"/>
+    <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="none" stroke="#fff2a0" stroke-opacity=".35" stroke-width="12" stroke-linejoin="round"/>
+    <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="url(#core)"/>
+  </g>
+</svg>

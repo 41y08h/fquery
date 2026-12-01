@@ -1,3 +1,7 @@
+---
+description: "Handle create, update, and delete side effects with MutationObserver, lifecycle callbacks, concurrency protection, and optimistic rollbacks."
+---
+
 # Mutations
 
 While queries are meant for fetching data without modifying server state, **mutations** are designed for side-effects: creating, updating, or deleting data.

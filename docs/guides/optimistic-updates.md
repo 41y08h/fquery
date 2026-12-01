@@ -1,3 +1,7 @@
+---
+description: "Deliver zero-latency Flutter UI updates using optimistic mutation snapshots in onMutate, automatic onError rollbacks, and onSettled sync."
+---
+
 # Optimistic Updates
 
 Optimistic UI updates immediately render the expected result of a mutation before the server responds, giving users the perception of an instantaneous application.

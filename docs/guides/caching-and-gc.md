@@ -1,3 +1,7 @@
+---
+description: "Understand reference-counted garbage collection and cacheDuration in fquery to retain active cache entries and prevent memory leaks."
+---
+
 # Caching & Garbage Collection
 
 `fquery_core` employs a deterministic, reference-counted garbage collection (GC) mechanism to keep memory overhead minimal.
