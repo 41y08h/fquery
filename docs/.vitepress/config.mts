@@ -49,6 +49,12 @@ const guideSidebar = [
       { text: 'fquery_core (Dart)', link: '/api/fquery_core/' },
     ],
   },
+  {
+    text: 'Background',
+    items: [
+      { text: 'Why State Management Exists', link: '/background/why-state-management' },
+    ],
+  },
 ]
 
 const isGhPages = Boolean(process.env.GITHUB_PAGES || process.env.GITHUB_ACTIONS)
