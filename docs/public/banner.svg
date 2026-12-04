@@ -3,13 +3,19 @@
 
     <linearGradient id="slab" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#ffb81c"/>
-      <stop offset="1" stop-color="#ff9500"/>
+      <stop offset="1" stop-color="#ff9200"/>
     </linearGradient>
     <linearGradient id="core" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff6b0"/>
-      <stop offset=".5" stop-color="#ffe14a"/>
-      <stop offset="1" stop-color="#ffc400"/>
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".85" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#fffbe0"/>
     </linearGradient>
+    <filter id="flashGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="12"/>
+    </filter>
+    <filter id="flashInnerGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4"/>
+    </filter>
 
     <!-- Letter skeletons: stroked centre-lines, 35px thick -->
     <g id="letters" fill="none" stroke-width="35" stroke-linejoin="round" stroke-linecap="butt">
@@ -29,51 +35,57 @@
       <path d="M2288 324V612Q2288 666 2234 666H2092"/>
     </g>
 
-    <!-- Bolt slab outline -->
-    <polygon id="slabShape" points="558,170 558,325 545,345 625,345 625,485 340,745 340,605 375,548 316,548 316,405"/>
+    <!-- Bolt top face outline (extruded vertically across 15 fine layers 14 to 0) -->
+    <polygon id="slabShape" points="558,170 490,345 625,345 340,605 445,405 316,405"/>
   </defs>
 
   <style>
     :root { --press: 4s; }
-    /* Back layer (--i:8) stays planted; the white face (--i:0) drops the most. */
+    /* Back layer stays planted; front face breathes downward 18px in unison across bolt and letters. */
     .layer { transform: translateY(calc(var(--i) * 17px)); animation: press var(--press) infinite; }
-    .sheet { transform: translateX(calc(var(--i) * -3px)); animation: pressX var(--press) infinite; }
+    .boltLayer { transform: translateY(calc(var(--j) * 9.714px)); animation: pressBolt var(--press) infinite; }
 
     @keyframes press {
       0%   { transform: translateY(calc(var(--i) * 17px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
       50%  { transform: translateY(calc(var(--i) * 17px + (8 - var(--i)) * 2.25px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
       100% { transform: translateY(calc(var(--i) * 17px)); }
     }
-    @keyframes pressX {
-      0%   { transform: translateX(calc(var(--i) * -3px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
-      50%  { transform: translateX(calc(var(--i) * -3px - (8 - var(--i)) * 0.4px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
-      100% { transform: translateX(calc(var(--i) * -3px)); }
+    @keyframes pressBolt {
+      0%   { transform: translateY(calc(var(--j) * 9.714px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
+      50%  { transform: translateY(calc(var(--j) * 9.714px + (14 - var(--j)) * 1.2857px)); animation-timing-function: cubic-bezier(.37,0,.63,1); }
+      100% { transform: translateY(calc(var(--j) * 9.714px)); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .layer, .sheet { animation: none; }
+      .layer, .boltLayer { animation: none; }
     }
   </style>
   <g>
     <rect width="2576" height="1178" rx="95" fill="#131a3a"/>
 
-    <!-- Bolt: extruded sheets -->
-    <g>
-      <use href="#slabShape" class="sheet" style="--i:8" fill="#e88400" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:7" fill="#ee8c00" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:6" fill="#f39400" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:5" fill="#f79b00" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:4" fill="#fa9f00" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:3" fill="#fca300" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:2" fill="#fda700" stroke="#8a4a00" stroke-width="1.5"/>
-      <use href="#slabShape" class="sheet" style="--i:1" fill="#ffab00" stroke="#8a4a00" stroke-width="1.5"/>
+    <!-- Bolt: 15 vertically extruded sheets matching wordmark depth and unison breathing -->
+    <g stroke-linejoin="round" stroke-width="1">
+      <use href="#slabShape" class="boltLayer" style="--j:14" fill="#df7a00" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:13" fill="#e58000" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:12" fill="#eb8600" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:11" fill="#f08b00" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:10" fill="#f49000" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:9" fill="#f79500" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:8" fill="#fa9900" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:7" fill="#fc9d00" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:6" fill="#fda100" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:5" fill="#fea400" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:4" fill="#ffa700" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:3" fill="#ffaa00" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:2" fill="#ffad00" stroke="#b85c00" stroke-opacity=".45"/>
+      <use href="#slabShape" class="boltLayer" style="--j:1" fill="#ffb000" stroke="#b85c00" stroke-opacity=".45"/>
     </g>
-    <g class="sheet" style="--i:0">
+    <g class="boltLayer" style="--j:0">
       <use href="#slabShape" fill="url(#slab)"/>
       <g>
-        <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="none" stroke="#ffd84a" stroke-opacity=".35" stroke-width="26" stroke-linejoin="round"/>
-        <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="none" stroke="#fff2a0" stroke-opacity=".35" stroke-width="12" stroke-linejoin="round"/>
-        <polygon points="530,210 368,390 458,390 385,555 566,372 482,372" fill="url(#core)"/>
+        <polygon points="528,204 366,386 476,386 374,558 566,362 438,362" fill="#ffe659" fill-opacity=".95" filter="url(#flashGlow)"/>
+        <polygon points="526,214 380,382 486,382 384,548 552,366 432,366" fill="#fff9c4" fill-opacity=".85" filter="url(#flashInnerGlow)"/>
+        <polygon points="524,218 386,378 492,378 386,542 542,368 426,368" fill="url(#core)"/>
       </g>
     </g>
 
